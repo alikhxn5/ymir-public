@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE. Rendered to com.adept.ymir.tunnel.plist by scripts/render-plists.sh, which
+     substitutes this checkout's absolute path for the YMIR-DIR placeholder
+     below. install.sh runs it. Edit THIS file, never the rendered one: the
+     rendered plist is gitignored and overwritten on every render.
+
+     MACBOOK SIDE. The cloudflared connector that serves ymir.ilovemcars.com
+     from this machine while the Studio — which normally runs that tunnel — is
+     unreachable. Installed by scripts/restore-tunnel.sh, which is also what
+     verifies Cloudflare Access is still in front of the hostname before it
+     leaves the connector running. Do not bootstrap this label by hand: that
+     Access check is the entire reason the script exists, because the hostname
+     it serves is the owner API with no auth of its own.
+
+     Unlike every other job here this one is TEMPORARY, and it is meant to be
+     stopped when the Studio comes back rather than run forever. So the check
+     that watches it in offbox_watch.sh is conditional on
+     ~/.cloudflared/ymir-macbook.yml existing: the stop mode of
+     restore-tunnel.sh removes that file, which is how the watcher learns the
+     job is gone on purpose instead of reporting a permanent expected failure
+     the way the retired wire-refresh check did until 2026-08-10. -->
+
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.adept.ymir.tunnel</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/opt/homebrew/bin/cloudflared</string>
+		<!-- No autoupdate: a self-restarting binary under launchd KeepAlive
+		     fights the job it is running inside. launchd owns the lifecycle. -->
+		<string>--no-autoupdate</string>
+		<string>tunnel</string>
+		<string>--config</string>
+		<string>__YMIR_HOME__/.cloudflared/ymir-macbook.yml</string>
+		<string>run</string>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>__YMIR_DIR__</string>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<!-- cloudflared exits nonzero on a dropped edge connection; without a
+	     throttle launchd would respawn it in a tight loop against a network
+	     that is simply down. 10s is long enough to be sane and short enough
+	     that a laptop waking from sleep reconnects promptly. -->
+	<key>ThrottleInterval</key>
+	<integer>10</integer>
+	<key>StandardOutPath</key>
+	<string>__YMIR_DIR__/data/tunnel.log</string>
+	<key>StandardErrorPath</key>
+	<string>__YMIR_DIR__/data/tunnel.log</string>
+</dict>
+</plist>

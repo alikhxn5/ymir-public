@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE. Rendered to com.adept.ymir.pulse.plist by scripts/render-plists.sh, which
+     substitutes this checkout's absolute path for the YMIR-DIR placeholder
+     below. Edit THIS file, never the rendered one: the rendered plist is
+     gitignored and overwritten on every render.
+
+     Homebrew's python3.14 with -I on purpose, not the venv: selfupdate.sh can
+     rebuild .venv, which would crash-loop this service inside that window.
+     -I also blocks PYTHON* env vars, user site-packages and cwd on sys.path,
+     so `import ymir` is impossible here even by accident. The code stays 3.9
+     compatible, so /usr/bin/python3 is a one-word fallback if Homebrew moves.
+     -I implies -E, so PYTHONUNBUFFERED would be ignored; -u does that job.
+     No ProcessType: omitting it yields Standard, matching the other agents.
+     Background would apply reduced CPU/IO priority to a request-serving
+     daemon. No secrets here: LaunchAgent plists are world-readable. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.adept.ymir.pulse</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/opt/homebrew/bin/python3.14</string>
+		<string>-I</string>
+		<string>-u</string>
+		<string>__YMIR_DIR__/scripts/pulse_server.py</string>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>__YMIR_DIR__</string>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>30</integer>
+	<key>StandardOutPath</key>
+	<string>__YMIR_DIR__/data/pulse.log</string>
+	<key>StandardErrorPath</key>
+	<string>__YMIR_DIR__/data/pulse.log</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>TZ</key>
+		<string>America/Chicago</string>
+	</dict>
+	<key>SoftResourceLimits</key>
+	<dict>
+		<key>NumberOfFiles</key>
+		<integer>512</integer>
+	</dict>
+</dict>
+</plist>

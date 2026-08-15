@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE. Rendered to com.adept.ymir.musicfeed.plist by scripts/render-plists.sh, which
+     substitutes this checkout's absolute path for the YMIR-DIR placeholder
+     below. Edit THIS file, never the rendered one: the rendered plist is
+     gitignored and overwritten on every render.
+
+     STUDIO SIDE. Regenerates rotation/music.json, which is what
+     rotation.ilovemcars.com renders.
+
+     WHY THIS FILE EXISTS. Until now this job lived ONLY as a live plist in
+     ~/Library/LaunchAgents. There was no template in scripts/ and nothing
+     tracked in git, so any rebuild of the machine would have dropped the
+     rotation refresh permanently and silently. Recreated here from the live
+     plist read on 2026-08-04.
+
+     Two defects in the live plist are fixed here, and the fixes are why this
+     file is not a byte-for-byte copy:
+
+     1. RunAtLoad was false. With a 3600s StartInterval and no run at load, the
+        feed was frozen for a full hour after every reboot and after every
+        reload of this job.
+
+     2. There was no PATH at all, so the job inherited launchd's default
+        /usr/bin:/bin:/usr/sbin:/sbin, which omits /opt/homebrew/bin where
+        yt-dlp lives. It kept working only because music_feed.py._ytdlp()
+        hardcodes a fallback probe of /opt/homebrew/bin and /usr/local/bin. A
+        brew prefix change would have silently dropped every run into the
+        "no items; keeping last good" path, which still exits 0, so launchctl
+        would have gone on reporting a healthy job over a frozen feed.
+
+     Not changed here, and worth knowing. music_feed.py stamps `updated` with
+     time.strftime("%z"), so the timestamp on the live feed follows the
+     machine's timezone rather than a fixed one. The pulse agent pins
+     TZ=America/Chicago; this job does not, and pinning it would change the
+     published string. That is a separate decision from the two fixes above.
+
+     The venv python matches the live plist. music_feed.py is stdlib only and
+     shells out to yt-dlp, so it does not depend on anything installed in the
+     venv, but keeping the interpreter identical avoids changing more than the
+     two defects in one pass. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.adept.ymir.musicfeed</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__YMIR_DIR__/.venv/bin/python</string>
+		<string>__YMIR_DIR__/scripts/music_feed.py</string>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>__YMIR_DIR__</string>
+	<key>StartInterval</key>
+	<integer>3600</integer>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardOutPath</key>
+	<string>__YMIR_DIR__/data/musicfeed.log</string>
+	<key>StandardErrorPath</key>
+	<string>__YMIR_DIR__/data/musicfeed.log</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+</dict>
+</plist>

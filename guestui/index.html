@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0a0b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2efe9" media="(prefers-color-scheme: light)">
+<meta name="robots" content="noindex, nofollow">
+<title>{{PAGE_TITLE}}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0a0b'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='%23e8e4da' font-family='serif'%3E%E1%9B%89%3C/text%3E%3C/svg%3E">
+<style>
+/* Guest chatbox: same family as the Ymir web app (obsidian base, bone
+   linework, one glacial accent) but deliberately minimal. Self-contained:
+   system fonts only, no external requests. */
+:root {
+  --bg: #0a0a0b;
+  --panel: #131315;
+  --text: #e8e4da;
+  --dim: #8f8d83;
+  --accent: hsl({{ACCENT_H}} 76% 79%);
+  --accent-dim: hsl({{ACCENT_H}} 76% 79% / 0.12);
+  --alert: #ff4b3a;
+  --alert-dim: rgba(255, 75, 58, 0.12);
+  --hair: rgba(232, 228, 218, 0.16);
+  --hair-dim: rgba(232, 228, 218, 0.07);
+  --r: 2px;
+  --display: "Arial Narrow", "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f2efe9;
+    --panel: #e9e5db;
+    --text: #17171a;
+    --dim: #5d5b52;
+    --accent: hsl({{ACCENT_H}} 83% 28%);
+    --accent-dim: hsl({{ACCENT_H}} 83% 28% / 0.10);
+    --alert: #b3271b;
+    --alert-dim: rgba(179, 39, 27, 0.10);
+    --hair: rgba(23, 23, 26, 0.22);
+    --hair-dim: rgba(23, 23, 26, 0.09);
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  height: 100vh;
+  height: -webkit-fill-available;
+  height: 100dvh;
+  display: flex; flex-direction: column;
+  background: var(--bg); color: var(--text);
+  font: 15px/1.55 var(--mono);
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: none; }
+.hidden { display: none !important; }
+::selection { background: var(--accent); color: var(--bg); }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+textarea { caret-color: var(--accent); }
+
+/* header */
+header {
+  flex-shrink: 0;
+  display: flex; align-items: baseline; gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+  border-bottom: 1px solid var(--hair-dim);
+}
+.wordmark {
+  font-family: var(--display); font-size: 18px;
+  letter-spacing: 0.34em; text-transform: uppercase; padding-left: 0.1em;
+}
+.guest-tag {
+  font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase;
+  color: var(--dim); margin-left: 14px;
+}
+/* Two controls, always reachable, never in the way: the terms are what the
+   guest agreed to, so re-reading them (and erasing everything) cannot be a
+   one-time offer that disappears the moment Okay is tapped, and the line to
+   Adeptti is no use to anyone buried in a menu. */
+#b-relay, #b-terms {
+  font-size: 11px; text-transform: uppercase;
+  color: var(--dim); border-bottom: 1px solid var(--hair-dim);
+  padding: 4px 2px;
+}
+#b-relay { letter-spacing: 0.18em; margin-left: auto; }
+#b-terms { letter-spacing: 0.3em; margin-left: 14px; }
+#b-relay:active, #b-terms:active { color: var(--accent); }
+/* Phone widths: the two controls win, the decorative tag goes. */
+@media (max-width: 460px) { .guest-tag { display: none; } }
+
+/* chat scroll area */
+#chat {
+  flex: 1; overflow-y: auto; overflow-x: hidden;
+  padding: 12px 16px; display: flex; flex-direction: column;
+}
+.empty { margin: auto; text-align: center; color: var(--dim); padding: 40px 24px; max-width: 420px; }
+.empty .hi {
+  color: var(--text); font-family: var(--display);
+  font-size: 22px; letter-spacing: 0.06em; margin-bottom: 8px;
+}
+.msg {
+  max-width: 85%; padding: 10px 12px; margin: 5px 0;
+  border-radius: var(--r);
+  white-space: pre-wrap; word-break: break-word;
+}
+.msg.user { margin-left: auto; background: var(--accent-dim); border: 1px solid var(--hair); }
+.msg.assistant { margin-right: auto; background: var(--panel); border: 1px solid var(--hair-dim); border-left: 2px solid var(--accent); }
+.msg.note { margin: 10px auto; max-width: 100%; color: var(--dim); font-size: 13px; text-align: center; background: none; border: none; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+.msg.thinking { color: var(--dim); animation: pulse 1.6s ease-in-out infinite; }
+
+/* cap banner */
+#capnote {
+  flex-shrink: 0; margin: 0 16px 8px; padding: 10px 12px;
+  font-size: 13px; color: var(--alert);
+  background: var(--alert-dim); border: 1px solid var(--alert);
+  border-radius: var(--r);
+}
+
+/* composer */
+footer {
+  flex-shrink: 0;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--hair-dim);
+}
+#input {
+  flex: 1; min-height: 48px; max-height: 120px;
+  font: 16px/1.4 var(--mono); /* >=16px: no iOS zoom on focus */
+  background: var(--panel); color: var(--text);
+  border: 1px solid var(--hair); border-radius: var(--r);
+  padding: 12px; resize: none;
+}
+#send {
+  min-height: 48px; min-width: 76px; padding: 0 16px;
+  background: var(--accent); color: var(--bg);
+  border: 1px solid var(--accent); border-radius: var(--r);
+  letter-spacing: 0.08em; font-weight: 600;
+}
+#send:disabled, #input:disabled { opacity: 0.45; cursor: default; }
+#meta {
+  flex-basis: 100%; text-align: center;
+  font-size: 11px; letter-spacing: 0.08em; color: var(--dim);
+  min-height: 1em;
+}
+
+/* consent modal, and the message-to-Adeptti sheet that reuses its shell */
+#veil, #relayveil {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.65); padding: 16px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.modal {
+  width: 100%; max-width: 520px; max-height: 88dvh; overflow-y: auto;
+  background: var(--bg); border: 1px solid var(--hair);
+  border-radius: var(--r); padding: 22px 20px;
+}
+.modal h2 {
+  font-family: var(--display); font-size: 22px;
+  letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px;
+}
+.modal p, .modal li { margin-bottom: 10px; }
+.modal ol { padding-left: 22px; margin-bottom: 4px; }
+#terms { border-top: 1px solid var(--hair-dim); margin-top: 14px; padding-top: 4px; }
+#terms h3 {
+  font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--dim); margin: 14px 0 4px;
+}
+#cancelmsg { color: var(--accent); border-left: 2px solid var(--accent); padding-left: 10px; }
+/* Modal-scoped error slot. note() writes into #chat, which sits UNDER the
+   65%-black veil, so a consent failure was painted where nobody could read it
+   and Okay looked like a dead button. */
+#modalerr { color: var(--alert); border-left: 2px solid var(--alert); padding-left: 10px; }
+/* message to Adeptti */
+#relaytext {
+  width: 100%; min-height: 104px; margin-top: 4px;
+  font: 16px/1.4 var(--mono);  /* >=16px: no iOS zoom on focus */
+  background: var(--panel); color: var(--text);
+  border: 1px solid var(--hair); border-radius: var(--r);
+  padding: 12px; resize: none;
+}
+#relaymsg { color: var(--alert); border-left: 2px solid var(--alert); padding-left: 10px; }
+/* erasure, review mode only */
+#erase { border-top: 1px solid var(--hair-dim); margin-top: 14px; padding-top: 10px; }
+#erase h3 {
+  font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--dim); margin: 0 0 4px;
+}
+#erase .btn { width: 100%; margin-top: 6px; }
+#b-erase-yes { color: var(--alert); border-color: var(--alert); }
+#erase-warn { color: var(--alert); margin-top: 10px; }
+.btns { display: flex; gap: 10px; margin-top: 18px; }
+.btn {
+  min-height: 48px; padding: 0 14px;
+  border: 1px solid var(--hair); border-radius: var(--r);
+  color: var(--dim); letter-spacing: 0.04em;
+}
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn:active { border-color: var(--accent); color: var(--accent); }
+.btn.primary {
+  flex: 1; background: var(--accent); color: var(--bg);
+  border-color: var(--accent); font-weight: 600; letter-spacing: 0.08em;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wordmark">Ymir</div>
+  <button id="b-relay" type="button">Message Adeptti</button>
+  <button id="b-terms" type="button">Terms</button>
+  <div class="guest-tag">guest line</div>
+</header>
+
+<!-- aria-live is switched on by the boot script AFTER history renders: as a
+     markup attribute it re-announced every restored bubble on load, and the
+     once-a-second thinking counter (which is aria-hidden) on top of that. -->
+<main id="chat">
+  <div class="empty" id="empty">
+    <p class="hi">Hey {{GUEST_NAME}}.</p>
+    <p>Ask me anything: plans, writing, a decision you're stuck on.
+       Replies take a minute or two.</p>
+    <!-- The spec puts this "after the examples, before the closing
+         invitation". There is no closing invitation in this empty state, so it
+         lands last. It sits in #empty, which the first reply removes, so it is
+         genuinely first-run only. -->
+    <p>One thing worth knowing: this device has now claimed the link. Another
+       device will be refused, but keep the link to yourself anyway.</p>
+  </div>
+</main>
+
+<div id="capnote" class="hidden" role="status"></div>
+
+<footer>
+  <textarea id="input" rows="1" placeholder="Message Ymir" autocomplete="off"
+            autocapitalize="sentences" enterkeyhint="send"></textarea>
+  <button id="send" aria-label="Send">Send</button>
+  <div id="meta"></div>
+</footer>
+
+<!-- consent gate: visible by default so the chat is blocked until the server
+     says this guest already consented, or a choice is made here -->
+<div id="veil">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <h2 id="m-title">Before you start</h2>
+    <p>This is Ymir, Adeptti's personal AI assistant, opened up for you, {{GUEST_NAME}}.</p>
+    <p>Three things you're agreeing to:</p>
+    <ol>
+      <li>Your conversations here are saved and read by Adeptti, and used to make Ymir better. That's part of why you're invited.</li>
+      <li>It's an AI. It can be confidently wrong, and nothing it says is medical, legal, or financial advice. Don't put passwords or anything truly private in here.</li>
+      <li>Ymir may ask you a question about your thinking. Answering is always your call. "I'd rather not say" ends it, and nothing gets worse for you.</li>
+    </ol>
+    <p id="linkwarn">This link is yours alone. Before you first open it, anyone who has it could claim it. After this device claims it, another device is refused, even with the link.</p>
+    <p>This one's for adults. If you're under 18, please don't use it, and tell Adeptti so he can take your link down.</p>
+    <p>You can also send Adeptti a message from this page, any time. He sees who sent it.</p>
+    <div id="terms" class="hidden">
+      <h3>What this is.</h3>
+      <p>A guest chatbox for Ymir, an AI assistant that runs on Adeptti's computer. It can help you plan, write, think through problems, and answer questions.</p>
+      <h3>What gets saved.</h3>
+      <p>Every message you send, every reply you get, timestamps, and basic technical info like browser type. All of it is stored on Adeptti's machine.</p>
+      <p>Your link starts as your key. Before its first use, anyone who has it could open it and claim the conversation. The first phone or computer that opens it gets a separate device marker, and later attempts from another browser or device are refused. Please don't forward it or post it anywhere. If you think someone else opened it first or copied it, tell Adeptti and he'll replace it.</p>
+      <h3>How it's used.</h3>
+      <p>Adeptti reads guest conversations and uses them to tune and improve Ymir: what it's good at, where it fails, what people actually ask it. Your chats are data for that. Nothing is sold. Cloudflare carries the connection between your phone and his computer. Anthropic handles messages that need the AI to write a reply. Some deterministic features, including dealership workbook answers, run only on his computer and bypass Anthropic. If web search or weather is switched on for you, see below for who else sees what.</p>
+      <h3>Questions Ymir might ask you.</h3>
+      <p>Ymir may ask you a follow-up question, usually about your reasoning: why you're leaning one way, what you're actually trying to get done, what you already tried. There are two real reasons for it. Ymir answers better when it knows what you're solving for, and your answers are the most useful part of this for Adeptti, because they show him why an answer landed or missed. Both of those are true at once, and we're not going to pretend it's only for you.</p>
+      <p>Declining is completely fine and costs you nothing. "I'd rather not say" is a whole answer, and you don't owe a reason. You get the same help either way, nothing is held back, and Ymir drops that question for good instead of asking it again another way. It asks at most one per reply. It's also told never to ask about your health, your love life, your money, your immigration or legal status, your religion, or exactly where you are. That's a rule written into its instructions rather than a filter that checks each question before it reaches you, so if one of those ever comes up anyway, ignore it with no explanation owed, and please tell Adeptti so he can fix it.</p>
+      <h3>Sending Adeptti a message.</h3>
+      <p>Tap Message Adeptti at the top of this page and write what you want to say. It goes to his phone with your name on it, your words exactly as you typed them, and the time you sent it. He will know it came from you. That's the point of it: a direct line, not an anonymous one.</p>
+      <p>You can also just say it in the chat, like "tell Adeptti the link is broken", and it goes the same way. Use it for anything: something Ymir got wrong, a question for him, or asking him to delete your data or switch your link off. There's a small daily limit on these, and Ymir says so plainly if you reach it.</p>
+      <h3>What it can't do.</h3>
+      <p>It can't see inside your device, your accounts, or your location. It has no access to your personal files, your email, or your messages, and Adeptti has no access to yours beyond what you type here. It also can't reach his personal data: not his messages, his files, his calendar, or anything Ymir has learned about him. The dealership exception below reaches only the configured business workbook.</p>
+      <h3>Dealership access.</h3>
+      <p>If Adeptti has switched on dealership access for your link, Ymir can read the configured inventory workbook in read-only mode and answer questions about the lot, sales, cost, and gross. It cannot change the workbook or reach another business system. Your question and its workbook-backed answer are saved in this chat like every other message. Those answers run on his computer without going to Anthropic.</p>
+      <h3>What it may already know about you.</h3>
+      <p>Adeptti can write a short note about who you are, so Ymir doesn't start from zero: your first name, roughly what you're working on, and a few plain facts about him it's allowed to share. He wrote it, you can ask Ymir to read it back to you word for word at any time, and asking him to change or delete it takes one message.</p>
+      <h3>Web searches and weather.</h3>
+      <p>If Adeptti has switched it on for you, Ymir can run web searches to answer you, for things like news, weather, or job postings. Those searches go out through Anthropic, which uses an outside search engine to fetch results. If you ask for weather or a daily brief, the city name you give is sent to Open-Meteo, a free weather service, to look up the forecast. If none of that is switched on for you, nothing here touches the web.</p>
+      <h3>Limits.</h3>
+      <p>{{DAILY_CAP}} messages a day, reset overnight on his machine's clock. Replies take about a minute, sometimes a few. If you have the daily brief, it's capped separately and takes several minutes to write. It's one machine, be patient with it.</p>
+      <h3>How long it's kept.</h3>
+      <p>There's no expiry date on any of this. What you write stays on Adeptti's machine until you delete it or he does. One thing does happen on its own: this chat keeps only the most recent 500 lines, counting your messages and Ymir's replies together, so past that the oldest ones fall off as new ones arrive. That's a storage limit and not a privacy feature, and nothing else here expires by itself. If you want something gone sooner, say so.</p>
+      <h3>Not advice.</h3>
+      <p>Nothing here is medical, legal, or financial advice, and Ymir is not a doctor, a lawyer, an accountant, or a therapist. It can sound completely certain and still be wrong. For anything that actually matters, check it with a person who is qualified to answer.</p>
+      <h3>Your link.</h3>
+      <p>Before the first open, the link is the key. There's no password, so someone who gets an unused link could claim it, accept these terms, read the conversation, write as you, message Adeptti as you, and delete the chat. Keep it to yourself. If it ever gets out, tell Adeptti and he'll replace it.</p>
+      <p>One guard is built in, and it can catch you out too, so it's worth knowing. The first phone or computer that opens your link receives a separate device marker and keeps the link. A later attempt without that marker is refused, even if the browser looks like the same kind of phone. If you get a new phone, clear your browser, use a private window, or find yourself shut out, ask Adeptti for a new link. It takes him a second, and nothing you wrote here is lost.</p>
+      <h3>Your choices.</h3>
+      <p>Accept or cancel. Stop using it anytime. You can delete your guest data yourself, whenever you want: tap Terms at the top of the page, then Delete my data. That erases this whole conversation, your brief settings, and the record of you accepting these terms, off his machine, right then. Three kinds of operational record stay. Anything you sent him with Message Adeptti is a text he already has, like any other text. Today's counters for messages, attempts, briefs, brief commands, dealership questions, and owner relays stay so the daily limits still work. The hashed device binding also stays so deletion cannot turn a claimed link into a takeover path. The counters and binding contain none of the words you wrote in this chat.</p>
+    </div>
+    <div id="erase" class="hidden">
+      <h3>Delete your guest data.</h3>
+      <p>Erases every message in this chat, your brief settings, and your acceptance of these terms from Adeptti's machine. Delivery records, today's limit counters, and the hashed device binding stay as described above. It cannot be undone, and you will be asked to accept these terms again before your next message.</p>
+      <button id="b-erase" class="btn" type="button">Delete my data</button>
+      <div id="erase-confirm" class="hidden">
+        <p id="erase-warn">Really delete it? This cannot be undone.</p>
+        <button id="b-erase-yes" class="btn" type="button">Yes, delete everything</button>
+        <button id="b-erase-no" class="btn" type="button">Keep it</button>
+      </div>
+    </div>
+    <p id="cancelmsg" class="hidden">No problem. Nothing was saved. Close the tab, or hit Okay if you change your mind.</p>
+    <p id="modalerr" class="hidden" role="alert"></p>
+    <div class="btns">
+      <button id="b-info" class="btn">More info</button>
+      <button id="b-cancel" class="btn">Cancel</button>
+      <button id="b-okay" class="btn primary">Okay</button>
+      <button id="b-close" class="btn primary hidden">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- the direct line to Adeptti. Deliberately OUTSIDE the consent dialog: the
+     terms span that gets hashed into the consent version runs from #m-title to
+     #cancelmsg, and this sheet is UI, not terms. -->
+<div id="relayveil" class="hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="r-title">
+    <h2 id="r-title">Message Adeptti</h2>
+    <p>This goes to Adeptti directly. He sees your name, what you write, and the time. Ymir does not answer it.</p>
+    <textarea id="relaytext" rows="4" maxlength="1000"
+              placeholder="What should he know?" autocomplete="off"
+              autocapitalize="sentences"></textarea>
+    <p id="relaymsg" class="hidden" role="alert"></p>
+    <div class="btns">
+      <button id="b-relay-cancel" class="btn" type="button">Cancel</button>
+      <button id="b-relay-send" class="btn primary" type="button">Send it</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  // Drop the invite token from the address bar; auth rides the HttpOnly
+  // cookie from here on. Reloads of /g/ authenticate via that cookie.
+  if (location.pathname !== "/g/") {
+    try { history.replaceState(null, "", "/g/"); } catch (e) {}
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const chat = $("chat"), input = $("input"), sendBtn = $("send"),
+        veil = $("veil"), meta = $("meta"), capnote = $("capnote");
+  const isTouch = matchMedia("(pointer: coarse)").matches;
+  let remaining = null, busy = false, timerId = null;
+  // How many turns the server says it is holding. Shown so a guest can see how
+  // much of them is kept, and watch it go to zero when they erase it.
+  let storedTurns = null;
+  // Count of turns the SERVER has stored. The server writes the user turn and
+  // the reply together once the brain call finishes, so a growing count is the
+  // signal a reply landed even if our request died on the way.
+  let serverTurns = 0;
+
+  function add(role, text) {
+    const empty = $("empty");
+    if (empty) empty.remove();
+    const d = document.createElement("div");
+    d.className = "msg " + role;
+    d.textContent = text;
+    chat.appendChild(d);
+    chat.scrollTop = chat.scrollHeight;
+    return d;
+  }
+  function note(text) {
+    const d = document.createElement("div");
+    d.className = "msg note";
+    d.textContent = text;
+    chat.appendChild(d);
+    chat.scrollTop = chat.scrollHeight;
+  }
+  function modalNote(text) {
+    const el = $("modalerr");
+    el.textContent = text;
+    el.classList.remove("hidden");
+  }
+  // Server transcript is the truth. Used to catch up after a send whose
+  // connection died: the reply may already be on disk.
+  function renderAll(turns) {
+    serverTurns = turns.length;
+    if (!turns.length) return;
+    chat.textContent = "";
+    turns.forEach((t) => add(t.role === "user" ? "user" : "assistant", t.text));
+  }
+  function setMeta() {
+    const bits = [];
+    if (remaining !== null) {
+      bits.push(remaining + " message" + (remaining === 1 ? "" : "s") + " left today");
+    }
+    if (storedTurns !== null) {
+      bits.push(storedTurns + (storedTurns === 1 ? " line" : " lines") + " saved here");
+    }
+    meta.textContent = bits.join(" · ");
+  }
+  // Everything the server says about state, in one place: the counters ride
+  // along on every /gapi/history reply.
+  function noteState(body) {
+    if (typeof body.remaining === "number") remaining = body.remaining;
+    if (typeof body.stored_turns === "number") storedTurns = body.stored_turns;
+    setMeta();
+  }
+  function showCap(msg) {
+    capnote.textContent = msg;
+    capnote.classList.remove("hidden");
+    input.disabled = true;
+    sendBtn.disabled = true;
+  }
+  function lockChat(msg) {
+    note(msg);
+    input.disabled = true;
+    sendBtn.disabled = true;
+  }
+
+  async function api(path, opts) {
+    const r = await fetch(path, opts);
+    let body = {};
+    try { body = await r.json(); } catch (e) {}
+    return { status: r.status, body: body || {} };
+  }
+
+  function startThinking() {
+    const d = document.createElement("div");
+    d.className = "msg assistant thinking";
+    // aria-hidden: the text below ticks every second for up to three minutes,
+    // which a screen reader inside a live region would read out every second.
+    d.setAttribute("aria-hidden", "true");
+    const t0 = Date.now();
+    d.textContent = "thinking · 0s";
+    chat.appendChild(d);
+    chat.scrollTop = chat.scrollHeight;
+    timerId = setInterval(() => {
+      d.textContent = "thinking · " + Math.round((Date.now() - t0) / 1000) + "s";
+    }, 1000);
+    return d;
+  }
+  function stopThinking(d) {
+    clearInterval(timerId);
+    timerId = null;
+    d.remove();
+  }
+
+  function autosize() {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 120) + "px";
+  }
+  input.addEventListener("input", autosize);
+
+  // Pull the server transcript and re-render, then say something. Any reply
+  // that finished after the request died is already stored, so this is how the
+  // page catches up instead of claiming nothing happened.
+  async function resync() {
+    try {
+      const { status, body } = await api("/gapi/history");
+      if (status !== 200) return false;
+      renderAll(body.turns || []);
+      noteState(body);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Read the transcript WITHOUT re-rendering, so waiting for a slow reply does
+  // not wipe the message the guest can see on screen.
+  async function fetchTurns() {
+    try {
+      const { status, body } = await api("/gapi/history");
+      if (status !== 200) return null;
+      noteState(body);
+      return body.turns || [];
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Cloudflare's edge cuts a request off around 125s (measured), but a reply can
+  // take longer and the server still finishes and stores it. Rather than showing
+  // an error and making the guest reload, poll the transcript until the pair of
+  // turns appears.
+  async function awaitReply(baseline, budgetMs) {
+    const storedBase = storedTurns;
+    const deadline = Date.now() + budgetMs;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 3000));
+      const turns = await fetchTurns();
+      // Two signals for one event. The visible window is capped at 200 turns,
+      // so a long-running guest sits at that ceiling and it never grows again;
+      // the server's own count of what it stores keeps moving.
+      const grew = turns && (turns.length > baseline ||
+        (storedBase !== null && storedTurns !== null && storedTurns > storedBase));
+      if (grew) {
+        renderAll(turns);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  async function send() {
+    const text = input.value.trim();
+    if (!text || busy || input.disabled) return;
+    const baseline = serverTurns;
+    busy = true;
+    sendBtn.disabled = true;
+    add("user", text);
+    input.value = "";
+    autosize();
+    const spin = startThinking();
+    let sent = false;
+    // Our request died but the brain call may still be running. Keep the counter
+    // ticking and watch the transcript instead of handing over an error.
+    const waitOut = async () => {
+      const spin2 = startThinking();
+      const landed = await awaitReply(baseline, 300000);
+      stopThinking(spin2);
+      if (landed && remaining === 0) {
+        showCap("That was the last message for today. The counter resets overnight.");
+      }
+      return landed;
+    };
+    try {
+      const { status, body } = await api("/gapi/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      stopThinking(spin);
+      if (status === 200) {
+        sent = true;
+        add("assistant", body.reply || "");
+        serverTurns = baseline + 2; // server stored the pair
+        // Brief commands answer WITHOUT a "remaining" (they spend no message
+        // quota), so only take a number: assigning undefined here painted
+        // "undefined messages left today" under the composer.
+        if (typeof body.remaining === "number") remaining = body.remaining;
+        if (storedTurns !== null) storedTurns += 2;
+        setMeta();
+        if (remaining === 0) {
+          showCap("That was the last message for today. The counter resets overnight.");
+        }
+      } else if (status === 409) {
+        showModal(); // consent missing server-side: re-gate
+      } else if (status === 429 && (body.busy || body.scope === "rate")) {
+        note(body.error || "Still thinking. Give it a moment.");
+      } else if (body.scope === "relay" || status === 400) {
+        // A final answer, not a slow one. A typed "tell Adeptti ..." that was
+        // refused (too long, no channel, hand-off failed) is never going to
+        // land later, so say it now and give the text back instead of sitting
+        // on the waitOut() poll for five minutes.
+        note(body.error || "That didn't go through.");
+      } else if (status === 429) {
+        // The server reports the effective allowance (whichever cap binds), so
+        // never invent a zero here.
+        if (typeof body.remaining === "number") {
+          remaining = body.remaining;
+          setMeta();
+        }
+        showCap(body.error || "Daily limit reached. The counter resets overnight.");
+      } else {
+        // The reply may exist even though this request failed: /gapi/send holds
+        // the whole 60-180s brain call, and a proxy timeout or a locked screen
+        // kills the connection while the server finishes and stores the turn.
+        sent = await waitOut();
+        if (!sent) {
+          note(body.error || "Ymir may still be writing. This page catches up on its own.");
+        }
+      }
+    } catch (e) {
+      stopThinking(spin);
+      sent = await waitOut();
+      if (!sent) {
+        note("Lost the connection. Ymir may still be writing; this page catches up on its own.");
+      }
+    }
+    // Nothing accepted? Give the typed text back instead of making them
+    // remember it (the bubble above may have been cleared by the resync).
+    if (!sent && !input.value) {
+      input.value = text;
+      autosize();
+    }
+    busy = false;
+    if (!input.disabled) sendBtn.disabled = false;
+  }
+
+  // consent gate
+  // Two modes for one dialog. Default (review omitted or false) is the GATE:
+  // the chat is blocked until Okay is tapped, exactly as before. review=true
+  // is the read-back: terms already open, no gate to pass, a Close button
+  // instead of Okay, and the erasure control. The terms are what the guest
+  // agreed to, so they cannot be a one-time screen that vanishes on accept.
+  function showModal(review) {
+    const rev = review === true;
+    $("cancelmsg").classList.add("hidden");
+    $("modalerr").classList.add("hidden");
+    $("erase-confirm").classList.add("hidden");
+    $("terms").classList.toggle("hidden", !rev);
+    $("erase").classList.toggle("hidden", !rev);
+    $("b-info").classList.toggle("hidden", rev);
+    $("b-cancel").classList.toggle("hidden", rev);
+    $("b-okay").classList.toggle("hidden", rev);
+    $("b-close").classList.toggle("hidden", !rev);
+    veil.classList.remove("hidden");
+  }
+  function hideModal() { veil.classList.add("hidden"); }
+  $("b-info").addEventListener("click", () => $("terms").classList.toggle("hidden"));
+  $("b-cancel").addEventListener("click", () => {
+    // Nothing is sent to the server; the chat stays locked behind the modal.
+    $("cancelmsg").classList.remove("hidden");
+  });
+  $("b-okay").addEventListener("click", async () => {
+    const btn = $("b-okay");
+    if (btn.disabled) return;   // one accept in flight: a double tap wrote twice
+    btn.disabled = true;
+    const label = btn.textContent;
+    btn.textContent = "Saving";
+    try {
+      const { status } = await api("/gapi/consent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accept: true }),
+      });
+      if (status === 200) {
+        hideModal();
+        btn.textContent = label;
+        btn.disabled = false;
+        return;
+      }
+      modalNote("Couldn't record that. Tap Okay again.");
+    } catch (e) {
+      modalNote("Couldn't reach Ymir. Tap Okay again.");
+    }
+    btn.textContent = label;
+    btn.disabled = false;
+  });
+
+  // Terms, always reachable, never a gate: open in review mode and close.
+  $("b-terms").addEventListener("click", () => showModal(true));
+  $("b-close").addEventListener("click", hideModal);
+
+  // Erasure. Two taps, and the second one is the destructive-looking one.
+  $("b-erase").addEventListener("click", () => {
+    $("erase-confirm").classList.remove("hidden");
+  });
+  $("b-erase-no").addEventListener("click", () => {
+    $("erase-confirm").classList.add("hidden");
+  });
+  $("b-erase-yes").addEventListener("click", async () => {
+    const btn = $("b-erase-yes");
+    if (btn.disabled) return;
+    btn.disabled = true;
+    const label = btn.textContent;
+    btn.textContent = "Deleting";
+    try {
+      const { status, body } = await api("/gapi/forget", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: true }),
+      });
+      if (status === 200) {
+        // Everything is gone server-side, including the consent record, so
+        // the page goes back to a first visit: empty chat, gate up.
+        chat.textContent = "";
+        serverTurns = 0;
+        storedTurns = 0;
+        setMeta();
+        $("erase-confirm").classList.add("hidden");
+        showModal();
+        modalNote(body.message || "Deleted.");
+        btn.textContent = label;
+        btn.disabled = false;
+        return;
+      }
+      modalNote("Couldn't delete that. Try again in a moment.");
+    } catch (e) {
+      modalNote("Couldn't reach Ymir. Try again in a moment.");
+    }
+    btn.textContent = label;
+    btn.disabled = false;
+  });
+
+  // The direct line to Adeptti. This control and a typed "tell Adeptti ..."
+  // hit the same server route, so there is one code path, one daily limit and
+  // one confirmation no matter which one a guest reaches for. It stays usable
+  // when the daily message limit has locked the composer: it spends none of
+  // that quota, and "I've run out of messages" is exactly the kind of thing
+  // someone needs to be able to tell him.
+  function relayNote(text) {
+    const el = $("relaymsg");
+    el.textContent = text;
+    el.classList.remove("hidden");
+  }
+  function closeRelay() { $("relayveil").classList.add("hidden"); }
+  $("b-relay").addEventListener("click", () => {
+    $("relaymsg").classList.add("hidden");
+    $("relaytext").value = "";
+    $("relayveil").classList.remove("hidden");
+    $("relaytext").focus();
+  });
+  $("b-relay-cancel").addEventListener("click", closeRelay);
+  $("b-relay-send").addEventListener("click", async () => {
+    const btn = $("b-relay-send");
+    if (btn.disabled) return;   // one in flight: a double tap sent it twice
+    const text = $("relaytext").value.trim();
+    if (!text) { relayNote("Write the message first."); return; }
+    btn.disabled = true;
+    const label = btn.textContent;
+    btn.textContent = "Sending";
+    try {
+      const { status, body } = await api("/gapi/relay", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      if (status === 200) {
+        // The server stored the pair in this guest's own transcript, so it
+        // shows up in the chat exactly like anything else they said.
+        closeRelay();
+        add("user", text);
+        add("assistant", body.reply || "Sent to Adeptti.");
+        serverTurns += 2;
+        if (storedTurns !== null) storedTurns += 2;
+        setMeta();
+      } else if (status === 409) {
+        closeRelay();
+        showModal();            // consent gone server-side: re-gate
+      } else {
+        // Never silence: a limit, a length or a failed hand-off all say so
+        // here, inside the sheet, where it is being read.
+        relayNote(body.error || "That didn't send. Try again in a minute.");
+      }
+    } catch (e) {
+      relayNote("Couldn't reach Ymir. Try again in a minute.");
+    }
+    btn.textContent = label;
+    btn.disabled = false;
+  });
+
+  sendBtn.addEventListener("click", send);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !isTouch) {
+      e.preventDefault();
+      send();
+    }
+  });
+
+  // A phone that slept through a reply comes back to a stale page: catch up.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    if (busy || input.disabled || !veil.classList.contains("hidden")) return;
+    if (!$("relayveil").classList.contains("hidden")) return;
+    resync();
+  });
+
+  // boot: history + consent state from the server (cookie auth only)
+  (async () => {
+    try {
+      const { status, body } = await api("/gapi/history");
+      if (status !== 200) {
+        hideModal();
+        // 403 is the device gate, and it is the one refusal with a remedy the
+        // reader can act on, so say what the server said instead of the
+        // generic line. Anything else stays generic: it must not become a
+        // channel for server text nobody wrote for a guest to read.
+        lockChat(status === 403 && body.error
+                 ? body.error : "This link isn't active.");
+        return;
+      }
+      (body.turns || []).forEach((t) =>
+        add(t.role === "user" ? "user" : "assistant", t.text));
+      serverTurns = (body.turns || []).length;
+      noteState(body);
+      if (body.consented) hideModal();
+      else showModal();
+      if (remaining === 0) {
+        showCap("Daily limit reached. The counter resets overnight.");
+      }
+    } catch (e) {
+      // Keep the gate UP. Hiding it left a first-time guest with no consent
+      // choice and a live composer, and note() would have painted the reason
+      // underneath the veil where it cannot be read.
+      showModal();
+      modalNote("Couldn't reach Ymir. Refresh to retry.");
+      input.disabled = true;
+      sendBtn.disabled = true;
+    }
+    chat.setAttribute("aria-live", "polite");   // announce only what comes next
+  })();
+})();
+</script>
+</body>
+</html>

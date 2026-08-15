@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE. Rendered to com.adept.ymir.offbox.plist by scripts/render-plists.sh, which
+     substitutes this checkout's absolute path for the YMIR-DIR placeholder
+     below. Edit THIS file, never the rendered one: the rendered plist is
+     gitignored and overwritten on every render.
+
+     MACBOOK SIDE. The off-box observer. Every other health job in this system
+     runs on the box it is watching, so a Studio that is off, asleep, panicked
+     or partitioned produces total silence by design. This is the one job that
+     is not on that box.
+
+     Honest limit, stated in the script itself as well: this MacBook shares the
+     Studio's Apple ID and alerts through the same Messages.app, and it sleeps.
+     It covers "the Studio is down". It does not cover "Messages is wedged
+     everywhere", which is the outage that happened on 2026-08-04. When the
+     laptop is asleep launchd coalesces the missed StartInterval fires into one
+     run on wake, so a sleeping observer is a gap and not a queue.
+
+     It is also the only thing that watches the two MacBook agents. It asks
+     launchd whether com.adept.ymir.offbox and com.adept.ymir.canaryverify are
+     still loaded, and it reads the canary verifier's state file for freshness.
+     studio_watch.py lists both labels under MONITOR_LABELS_BY_HOST["macbook"]
+     and no plist runs that script here, so those entries reach nothing.
+
+     The hole that leaves, stated in the script's own header as well: while THIS
+     job is stopped, nothing on either machine says so. Its own gap detector
+     reports the outage on the next run it manages, and never during. Do not
+     read a quiet Layer 3 as a healthy Layer 3.
+
+     Going the other way it does close the loop: it reads the Studio's
+     data/.studio_watch-liveness over ssh, so a com.adept.ymir.studiowatch that
+     stopped is now visible from a second machine.
+
+     ssh reads ~/.ssh/config for the ymir-studio alias. launchd sets HOME for a
+     LaunchAgent, so that resolves without any extra configuration here.
+
+     No FDA or Automation grant is needed by this job itself. It shells out to
+     scripts/lib/notify.sh, which sends through the venv python, and that is
+     where the Messages Automation grant has to be. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.adept.ymir.offbox</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>__YMIR_DIR__/scripts/offbox_watch.sh</string>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>__YMIR_DIR__</string>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StartInterval</key>
+	<integer>300</integer>
+	<key>StandardOutPath</key>
+	<string>__YMIR_DIR__/data/offbox.log</string>
+	<key>StandardErrorPath</key>
+	<string>__YMIR_DIR__/data/offbox.log</string>
+	<!-- Six hours between delivered digest pages, not the script's 3600s
+	     default. The default stormed 13 identical texts overnight on
+	     2026-08-10 the moment this job ran from a plist that set nothing,
+	     and an hourly copy of the same bad news is how the channel got
+	     muted. The dedicated Studio-down page has its own 24h cadence and
+	     is not governed by this. -->
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+		<key>YMIR_OFFBOX_ALERT_EVERY_S</key>
+		<string>21600</string>
+	</dict>
+	<key>ExitTimeOut</key>
+	<integer>180</integer>
+</dict>
+</plist>

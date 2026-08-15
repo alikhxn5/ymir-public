@@ -1,0 +1,496 @@
+{
+  "anthropic_api_key": "",
+  "region": "US",
+  "models": {
+    "routing": "claude-haiku-4-5",
+    "reasoning": "claude-opus-4-8",
+    "thinking_tokens": 10000,
+    "architect": "",
+    "architect_thinking": 31999
+  },
+  "imessage": {
+    "enabled": true,
+    "mode": "self",
+    "chat_identifier": "PUT-YOUR-SELF-CHAT-IDENTIFIER-HERE",
+    "poll_seconds": 2.0
+  },
+  "web": {
+    "enabled": true,
+    "host": "127.0.0.1",
+    "port": 8787,
+    "token": "GENERATED-AT-INSTALL",
+    "allow_cidrs": [
+      "127.0.0.1/32",
+      "::1/128",
+      "100.64.0.0/10"
+    ],
+    "allowed_hosts": [],
+    "access_hostname": "",
+    "access_team_domain": "",
+    "access_aud": "",
+    "access_email": ""
+  },
+  "guests": {
+    "enabled": false,
+    "host": "127.0.0.1",
+    "port": 8788,
+    "daily_message_cap": 30,
+    "global_daily_cap": 120,
+    "business_daily_cap": 100,
+    "people": [
+      {
+        "id": "guest-one",
+        "name": "Guest One",
+        "token": "REPLACE-WITH-FRESH-32-HEX-TOKEN-A",
+        "enabled": true,
+        "tier": "trusted",
+        "persona": "OPTIONAL owner-written briefing about this guest; lands in the system prompt only",
+        "accent_hue": 340,
+        "page_title": "Guest One's Ymir",
+        "brief": true
+      },
+      {
+        "id": "guest-two",
+        "name": "Guest Two",
+        "token": "REPLACE-WITH-FRESH-32-HEX-TOKEN-B",
+        "enabled": true
+      }
+    ]
+  },
+  "voice": {
+    "enabled": false,
+    "engine": "mlx-whisper",
+    "model": "mlx-community/whisper-large-v3-turbo",
+    "whisper_cpp_bin": "",
+    "transcribe_in": true,
+    "reply_in_kind": true,
+    "say_voice": "Samantha",
+    "say_rate": 180,
+    "out_format": "m4a",
+    "max_chars": 600
+  },
+  "limits": {
+    "daily_token_cap": 2000000,
+    "handler_timeout_s": 300,
+    "agent_max_steps": 8
+  },
+  "local": {
+    "enabled": false,
+    "base_url": "http://127.0.0.1:11434",
+    "model": "qwen2.5:7b-instruct",
+    "mode": "shadow",
+    "timeout_s": 20.0
+  },
+  "soundcloud": {
+    "user": "YOUR-SOUNDCLOUD-USERNAME",
+    "poll_minutes": 10,
+    "playlist": "PortedByYmir",
+    "scan_depth": 25,
+    "sc2music": "~/sc2music/sc2music"
+  },
+  "almanac": {
+    "enabled": true,
+    "refresh_every_hours": 60,
+    "notice": true
+  },
+  "morningbrief": {
+    "enabled": true,
+    "hour": 7,
+    "weather_lat": 36.1627,
+    "weather_lon": -86.7816,
+    "canvas_days": 7,
+    "include": [
+      "weather",
+      "schedule",
+      "canvas",
+      "plan",
+      "music",
+      "watchlist",
+      "quant"
+    ]
+  },
+  "lifeplan": {
+    "enabled": true,
+    "path": "~/reading/plan.md"
+  },
+  "kinbrief": {
+    "enabled": false,
+    "send_to_recipient": false,
+    "recipient_imessage": "",
+    "guest_id": "",
+    "hour": 7,
+    "name": "Guest",
+    "location": "",
+    "weather_lat": null,
+    "weather_lon": null,
+    "weather_tz": "America/New_York",
+    "regions": [],
+    "job_roles": [],
+    "job_geo": [],
+    "job_domain": "",
+    "job_exclude": []
+  },
+  "chiefofstaff": {
+    "enabled": true,
+    "hours": [
+      9,
+      18
+    ]
+  },
+  "weeklypost": {
+    "enabled": true,
+    "hour": 18
+  },
+  "nightshift": {
+    "enabled": false,
+    "start_hour": 2,
+    "end_hour": 6,
+    "max_iterations": 6
+  },
+  "selfmonitor": {
+    "enabled": true,
+    "every_hours": 0.5,
+    "free_gb_min": 5,
+    "alert_cooldown_hours": 6
+  },
+  "selfupdate": {
+    "enabled": true,
+    "check_at_hour": 9
+  },
+  "humanizer": {
+    "enabled": true,
+    "sample_size": 1500,
+    "refresh_hours": 24
+  },
+  "persona": {
+    "enabled": false,
+    "style": "renaissance",
+    "style_options": "Three: renaissance (default) leads with connection and the human point; scientist weights mechanism, measurement and uncertainty higher; aurelian leads with the next concrete step and the finish line. Curiosity, rigor, honesty and the no-simulated-romance boundary are in ALL THREE and are not configurable.",
+    "coaching": false,
+    "coaching_note": "Separate from style, so any character can be coached: finishing discipline in the sheet, the philosopher rotation behind the daily spark, and the chief of staff's closing motivation line. Defaults to true for the aurelian style alone, because coaching used to be part of that text; set it explicitly to override either way.",
+    "daily_spark": true,
+    "daily_spark_note": "The idea/compass pair at the head of the world brief. Needs coaching, and is ignored while coaching is off.",
+    "good_news": false
+  },
+  "inbox": {
+    "daily_digest": {
+      "enabled": false,
+      "hour": 8
+    }
+  },
+  "facts": {
+    "enabled": true,
+    "extract_every_hours": 6,
+    "extract_chat_cap": 4
+  },
+  "memory_rollups": {
+    "enabled": false,
+    "hour": 23
+  },
+  "webdev": {
+    "deploy_enabled": false,
+    "vercel_prod": false,
+    "vercel_token": "",
+    "run_lighthouse": true
+  },
+  "assignment_helper": {
+    "enabled": true,
+    "review_dir": "coursework/ready-for-review",
+    "reminder": false,
+    "icloud": true
+  },
+  "coursework": {
+    "quiet_start": 23,
+    "quiet_end": 8
+  },
+  "icloud_filer": {
+    "enabled": true
+  },
+  "congress": {
+    "enabled": true,
+    "hour": 21,
+    "tickers": [],
+    "baseline_parse": 25,
+    "user_agent": ""
+  },
+  "autonomy": {
+    "file_read_roots": [
+      "~",
+      "~/Library/Mobile Documents/com~apple~CloudDocs"
+    ],
+    "approve_outbound": true,
+    "approve_desktop_control": true
+  },
+  "remote_control": {
+    "enabled": false,
+    "allowed_apps": [],
+    "denied_apps": [
+      "1Password",
+      "Keychain Access",
+      "System Settings",
+      "Terminal",
+      "Messages",
+      "Mail"
+    ]
+  },
+  "icloud": {
+    "write_enabled": true
+  },
+  "devjob": {
+    "require_clean_tree": true,
+    "branch_prefix": "ymir/",
+    "session_timeout_s": 1000,
+    "plan_only": false,
+    "allow_push": true,
+    "repos": {
+      "free-movie-finder": {
+        "path": "~/free-movie-finder",
+        "aliases": [
+          "movies",
+          "fmf"
+        ],
+        "test": "npm test",
+        "notes": "Next.js open-source movie web app."
+      },
+      "sc2music": {
+        "path": "~/sc2music",
+        "aliases": [],
+        "test": "pytest -q",
+        "notes": "SoundCloud -> Apple Music CLI."
+      },
+      "jarvis": {
+        "path": "~/jarvis",
+        "aliases": [],
+        "test": "pytest -q",
+        "notes": "Unified iMessage assistant."
+      },
+      "soundcloud-converter": {
+        "path": "~/soundcloud-converter",
+        "aliases": [
+          "surfs",
+          "scdl"
+        ],
+        "test": "pytest -q",
+        "notes": "SURFS research: AI-agent replication of scdl."
+      }
+    }
+  },
+  "finance": {
+    "currency": "USD"
+  },
+  "gates": {
+    "enabled": false,
+    "nag_hour": 9,
+    "call_enabled": true,
+    "call_day": 6,
+    "call_hour": 19,
+    "call_text": "",
+    "seed_gates": []
+  },
+  "ledger": {
+    "enabled": false,
+    "hour": 9,
+    "checkin_day": 0,
+    "red_below": 25,
+    "yellow_below": 150,
+    "seed": {
+      "balances": {},
+      "debts": []
+    }
+  },
+  "life": {
+    "nudge_hour": 8
+  },
+  "meds": {
+    "enabled": false,
+    "name": "MyMed",
+    "hour": 9,
+    "watch_for": "",
+    "watch_until": "",
+    "quiet_after_logged": true
+  },
+  "knowledge": {
+    "enabled": true,
+    "corpus_dir": "~/Library/Mobile Documents/com~apple~CloudDocs/Ymir/Knowledge",
+    "reindex_hours": 24
+  },
+  "clubroom": {
+    "enabled": false,
+    "chat_identifier": "",
+    "chat_guid": "",
+    "wake_words": [
+      "ymir"
+    ],
+    "daily_reply_cap": 30,
+    "corpus_dir": ""
+  },
+  "kernel": {
+    "max_runtime_s": 600,
+    "max_resumes": 2,
+    "auto_resume": false
+  },
+  "worldbrief": {
+    "enabled": true,
+    "hour": 8,
+    "watch": true,
+    "watch_every_hours": 4,
+    "digest": true,
+    "digest_hours": [
+      8,
+      12,
+      16,
+      20
+    ],
+    "sites": [
+      "https://worldmonitor.com"
+    ],
+    "topics": []
+  },
+  "markets": {
+    "enabled": true,
+    "watch": true,
+    "watch_all_hours": true,
+    "brief_hours": [
+      8,
+      16
+    ],
+    "brief_at_open": false,
+    "watch_every_hours": 2,
+    "digest": true,
+    "digest_hours": [
+      8,
+      12,
+      16,
+      20
+    ],
+    "tickers": [],
+    "sectors": [],
+    "crypto": [
+      "BTC",
+      "ETH",
+      "SOL"
+    ],
+    "forex": [
+      "EUR/USD",
+      "USD/JPY",
+      "GBP/USD",
+      "DXY (dollar index)"
+    ],
+    "actionable": true,
+    "actionable_threshold": 75,
+    "use_ml_signals": false,
+    "sentiment": {
+      "enabled": false,
+      "mode": "aggregated",
+      "contrarian": true,
+      "sources": {
+        "reddit_posters": [],
+        "analysts": [],
+        "sectors": []
+      }
+    }
+  },
+  "insiders": {
+    "enabled": true,
+    "tickers": [],
+    "net_buy_threshold_usd": 250000,
+    "every_hours": 24,
+    "user_agent": ""
+  },
+  "valuewatch": {
+    "hour": 5,
+    "tickers": [],
+    "eps": {}
+  },
+  "bizreviews": {
+    "enabled": true,
+    "businesses": {}
+  },
+  "mlsignals": {
+    "enabled": true,
+    "repo": "",
+    "python": "",
+    "refresh": false,
+    "min_accepted": 0.2,
+    "std_factor": 0.0,
+    "mc_samples": 25,
+    "max_age_days": 5,
+    "top_n": 6,
+    "refresh_hour": null
+  },
+  "wsb": {
+    "enabled": true,
+    "tickers": []
+  },
+  "ticker_move_pct": 5.0,
+  "radar_every_hours": 6.0,
+  "proactive": {
+    "health": true,
+    "shopify": true,
+    "activity": true,
+    "health_every_hours": 6,
+    "shopify_every_hours": 4,
+    "activity_every_hours": 3,
+    "exercise_goal_min": 30,
+    "stand_goal": 10,
+    "sleep_min_hours": 6,
+    "low_stock": 5
+  },
+  "icloud_sync": {
+    "enabled": true,
+    "every_hours": 6
+  },
+  "studio": {
+    "artist": "YOUR-ARTIST-NAME",
+    "soundfont": "",
+    "master_lufs": -14
+  },
+  "commerce": {
+    "enabled": false,
+    "api_version": "2025-07",
+    "daily_ledger": false,
+    "shop_domain": ""
+  },
+  "dealership": {
+    "enabled": false,
+    "business_name": "the dealership",
+    "workbook": "",
+    "sheet": "",
+    "aging_days": 60,
+    "top_n": 5
+  },
+  "billys": {
+    "enabled": false,
+    "merchant_id": "",
+    "token_ref": "keychain:ymir-clover-token",
+    "timezone": "America/Chicago",
+    "day_start_hour": 4,
+    "summary_hour": 3,
+    "low_stock_threshold": 3,
+    "low_stock_check_hours": 6,
+    "low_stock_cooldown_hours": 72,
+    "sandbox": false
+  },
+  "skills": {
+    "enabled": true,
+    "index_in_context": true,
+    "max_per_message": 2,
+    "max_chars": 6000
+  },
+  "transcribe": {
+    "enabled": true,
+    "model": "mlx-community/whisper-large-v3-turbo",
+    "prompt": "Ymir, Alikhan, adeptti."
+  },
+  "reply_guard": {
+    "validators": {
+      "mode": "shadow"
+    },
+    "judge": {
+      "mode": "off",
+      "sample": 0.1,
+      "daily_cap": 15,
+      "min_chars": 200
+    }
+  }
+}

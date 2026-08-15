@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE. Rendered to com.adept.ymir.plist by scripts/render-plists.sh, which
+     substitutes this checkout's absolute path for the YMIR-DIR placeholder
+     below. install.sh runs it. Edit THIS file, never the rendered one: the
+     rendered plist is gitignored and overwritten on every render. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.adept.ymir</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>__YMIR_DIR__/run.sh</string>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>__YMIR_DIR__</string>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>10</integer>
+	<key>StandardOutPath</key>
+	<string>__YMIR_DIR__/data/launchd.log</string>
+	<key>StandardErrorPath</key>
+	<string>__YMIR_DIR__/data/launchd.log</string>
+</dict>
+</plist>

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE. Rendered to com.adept.ymir.canaryverify.plist by scripts/render-plists.sh,
+     which substitutes this checkout's absolute path for the YMIR-DIR
+     placeholder below. Edit THIS file, never the rendered one: the rendered
+     plist is gitignored and overwritten on every render.
+
+     MACBOOK SIDE. This is the verifying half of the delivery canary; the
+     sending half is com.adept.ymir.canary on the Studio. This job reads THIS
+     machine's own ~/Library/Messages/chat.db and requires a recent canary in
+     it. It is the only check in the whole system that asks the receiving
+     device whether anything arrived rather than asking the sender whether it
+     sent.
+
+     MUST run as a LaunchAgent on the machine that owns chat.db. An ssh session
+     has no Full Disk Access: `ssh ymir-studio 'sqlite3 -readonly
+     ~/Library/Messages/chat.db ...'` returns "authorization denied" even under
+     the venv python that works fine under launchd. Verified 2026-08-04.
+
+     /usr/bin/python3 rather than the venv, on purpose and for a different
+     reason than the pulse agent's. Reading chat.db needs Full Disk Access, and
+     TCC grants are pinned to a binary path. /usr/bin/python3 is the one
+     interpreter on this machine that a `brew upgrade python` cannot move out
+     from under its own grant. The alert it sends still goes through the venv
+     python, via scripts/lib/notify.sh, so the FDA grant and the Messages
+     Automation grant sit on two separate binaries and one cannot revoke the
+     other.
+
+     UNVERIFIED, AND IT DECIDES WHETHER THE ALERT HALF WORKS AT ALL. Whether
+     THIS MacBook's ~/ymir/.venv/bin/python holds a Messages Automation grant
+     has never been tested. Project memory pins the grants by path and does not
+     say which machine they were granted on, and the recon of 2026-08-04 checked
+     no MacBook-side Automation grant. Do not restate it as fact anywhere.
+
+     If the grant is absent, every alert this job raises fails to send and the
+     ONLY surviving signal is the loud file the script writes to the Desktop
+     (YMIR-CANARY-ALERT.txt). The script reports that as "failed" rather than
+     as a delivery, and it takes the short retry window instead of the long
+     one, so the failure is honest. It is still a dead channel. Settle it with
+     one send before trusting this job to reach anyone:
+
+       cd ~/ymir && . scripts/lib/notify.sh \
+         && ymir_notify_send "$PWD" "${YMIR_ALERT_TARGET:-}" "grant probe"
+
+     "delivered" means the grant is there. "failed" means Layer 3's alert
+     channel on this machine is the Desktop file and nothing else, and the
+     first run will say so on stderr. The same exposure applies to
+     scripts/offbox_watch.sh, which sends through the same helper.
+
+     FIRST RUN NEEDS A GRANT. Add /usr/bin/python3 to System Settings, Privacy
+     and Security, Full Disk Access before loading this. Without it the script
+     reports verdict "unknown" with the exact binary to grant, which is a
+     visible unknown and never a pass.
+
+     -I isolates the interpreter: no PYTHON* env vars, no user site-packages,
+     no cwd on sys.path, so this file cannot accidentally import ymir. -I
+     implies -E, which would swallow PYTHONUNBUFFERED, so -u does that job.
+
+     Every 30 minutes against a 90 minute floor, so three consecutive runs have
+     to agree before the freshness window can close. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.adept.ymir.canaryverify</string>
+	<key>ProgramArguments</key>
+	<array>
+		<!-- The venv interpreter, not /usr/bin/python3. Under launchd, Full
+		     Disk Access is granted per-binary, and /usr/bin/python3 is a shim
+		     onto CommandLineTools python3, which does not hold the grant: the
+		     verifier ran on schedule and reported "cannot read chat.db
+		     (DatabaseError: authorization denied)" every time, so canary.verify
+		     read "unknown" instead of confirming the Studio's alerts arrive.
+		     This is the same interpreter the daemon runs, which does read
+		     chat.db under launchd. It stays honest if the venv is rebuilt on
+		     the same Python. Pure stdlib script, so -I remains safe. -->
+		<string>__YMIR_DIR__/.venv/bin/python</string>
+		<string>-I</string>
+		<string>-u</string>
+		<string>__YMIR_DIR__/scripts/canary_verify.py</string>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>__YMIR_DIR__</string>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StartInterval</key>
+	<integer>1800</integer>
+	<key>StandardOutPath</key>
+	<string>__YMIR_DIR__/data/canaryverify.log</string>
+	<key>StandardErrorPath</key>
+	<string>__YMIR_DIR__/data/canaryverify.log</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+	<key>ExitTimeOut</key>
+	<integer>120</integer>
+</dict>
+</plist>

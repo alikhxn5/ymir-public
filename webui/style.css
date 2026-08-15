@@ -1,0 +1,1104 @@
+/* ============================================================================
+   YMIR web app — NIGHTBLOOM
+
+   One rule the whole sheet obeys: structure is cold, precise, and one pixel.
+   Light is warm, blurred, and rationed. They never swap jobs.
+
+     cyan    hairlines, corner brackets, focus rings, the sigil. Never blurred,
+             never shadowed, never body copy. 3 elements per viewport, max.
+     amber   the ONE soft thing on screen. Halo, slow fade, lower third.
+             Priority: armed send button > Ymir answering > an agent running.
+     oxblood live capture and alarms. Fill + bone text only — 2.8:1 on field
+             means it can never be coloured type on black.
+
+   COMMITTED DARK. There is no light mode and no prefers-color-scheme branch:
+   the palette is a night field with a violet lean and the whole composition
+   depends on black doing most of the work. color-scheme:dark is declared so
+   the UA paints scrollbars, form controls and the overscroll gutter to match
+   instead of flashing white.
+
+   Self-contained: no remote fonts, no CDN, no images. System stacks and one
+   inline SVG noise tile. Every asset is bytes in this file.
+   ========================================================================= */
+
+:root {
+  color-scheme: dark;
+
+  /* --- field ------------------------------------------------------------ */
+  --field:    #08070B;   /* night. never #000 — pure black kills the bloom  */
+  --surface:  #100D14;   /* a 2% violet lift. elevation is the hairline     */
+  --hair:     #221D26;   /* the ONLY border value in the system             */
+
+  /* --- ink -------------------------------------------------------------- */
+  --ink:      #EDE4D6;   /* bone. paper under a lamp, never #FFF. 15.9:1    */
+  --muted:    #8A827A;   /* warm grey. metadata, timestamps, IDs. 5.4:1     */
+  --disabled: #6B6560;   /* disabled only. never readable text             */
+
+  /* --- light ------------------------------------------------------------ */
+  --cyan:     #5AD7DE;   /* disc rim. structure light, flat by law          */
+  --amber:    #E2934A;   /* sodium lamp. the only thing allowed to bloom    */
+  --oxblood:  #A8253C;   /* live, or wrong. fill only                       */
+
+  --cyan-04:  rgba(90, 215, 222, 0.04);
+  --cyan-10:  rgba(90, 215, 222, 0.10);
+  --cyan-28:  rgba(90, 215, 222, 0.28);
+  --ink-14:   rgba(237, 228, 214, 0.14);
+  --ink-26:   rgba(237, 228, 214, 0.26);
+
+  --r: 2px;              /* radius ceiling. the halo has none, it is a blur */
+
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --kb: 0px;             /* on-screen keyboard height, set from app.js      */
+
+  /* three voices, each with one job. no fourth. --------------------------- */
+  --sans:  ui-sans-serif, -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mono:  ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --serif: ui-serif, "Iowan Old Style", "Times New Roman", serif;
+
+  /* motion: cold snaps, warm breathes. no third speed. -------------------- */
+  --cold: 160ms cubic-bezier(0.2, 0, 0, 1);
+  --warm: 1200ms ease-out;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow-x: clip; }
+
+body {
+  /* iOS URL-bar-proof sizing: vh -> fill-available -> dvh (last supported wins) */
+  height: 100vh;
+  height: -webkit-fill-available;
+  height: 100dvh;
+  background: var(--field);
+  color: var(--ink);
+  font: 15px/1.55 var(--sans);
+  letter-spacing: 0.005em;
+  display: flex;
+  flex-direction: column;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  padding-bottom: var(--kb);   /* lift the composer above the keyboard */
+}
+
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: none; }
+.hidden { display: none !important; }
+svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+svg use, .mark-sm, .chat-sigil, .layer-sigil, .side-mark svg { stroke: none; fill: currentColor; }
+
+/* --- grain -----------------------------------------------------------------
+   feTurbulence as a data URI on a fixed pseudo-element. Fixed is the whole
+   point: grain that scrolls is wallpaper, grain that sits still is film.
+   Deliberately NOT mix-blend-mode — a blended full-viewport layer forces the
+   compositor to re-blend the chat on every scroll frame, and this is a page
+   he flicks through one-handed all day. At 5% over a near-black field the
+   blended and unblended results are indistinguishable; the jank is not.  */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 90; pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+::selection { background: rgba(90, 215, 222, 0.18); color: var(--ink); }
+:focus-visible { outline: 1px solid var(--cyan); outline-offset: 3px; }
+input, textarea { caret-color: var(--amber); }
+
+/* ============================ primitives ============================ */
+
+/* corner brackets. Panels are not boxes: two asymmetric corners, top-left and
+   bottom-right, hairline, never four borders. Neutral by default — cyan is
+   reserved for the one that is active. */
+.card, .agent-card, .do-card, .sheet-item, .suggest,
+.screen-panel, .param-sheet, .field-wrap, .composer-field { position: relative; }
+.card::before, .card::after,
+.agent-card::before, .agent-card::after,
+.do-card::before, .do-card::after,
+.sheet-item::before, .sheet-item::after,
+.suggest::before, .suggest::after,
+.screen-panel::before, .screen-panel::after,
+.param-sheet::before, .param-sheet::after,
+.field-wrap::before, .field-wrap::after,
+.composer-field::before, .composer-field::after {
+  content: ""; position: absolute; width: 9px; height: 9px;
+  pointer-events: none; border: 1px solid var(--hair);
+  transition: border-color var(--cold);
+}
+.card::before, .agent-card::before, .do-card::before, .sheet-item::before,
+.suggest::before, .screen-panel::before, .param-sheet::before, .field-wrap::before,
+.composer-field::before {
+  top: 0; left: 0; border-right: 0; border-bottom: 0;
+}
+.card::after, .agent-card::after, .do-card::after, .sheet-item::after,
+.suggest::after, .screen-panel::after, .param-sheet::after, .field-wrap::after,
+.composer-field::after {
+  bottom: 0; right: 0; border-left: 0; border-top: 0;
+}
+
+/* tapered rule: starts at nothing, thickens to a point around 70% of its run,
+   then cuts off. The cybersigilism stroke, translated. */
+.rule, .card-head, .mon-title, .control-hero { position: relative; }
+.rule::after, .card-head::after, .mon-title::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: linear-gradient(90deg,
+    rgba(237, 228, 214, 0) 0%,
+    rgba(237, 228, 214, 0.06) 30%,
+    rgba(237, 228, 214, 0.22) 68%,
+    rgba(237, 228, 214, 0.30) 70%,
+    transparent 70.4%);
+}
+
+/* chroma fringe — VHS misregistration, subtle to the point of deniability.
+   If you can consciously name it, it is too strong. */
+.do-card:active .lbl, .sheet-txt b, .suggest:active, .pill:active {
+  transition: text-shadow var(--cold);
+}
+.do-card:active .lbl, .sheet-item:active .sheet-txt b,
+.suggest:active, .pill:active {
+  text-shadow: -0.5px 0 rgba(90, 215, 222, 0.5), 0.5px 0 rgba(168, 37, 60, 0.5);
+}
+
+/* small caps section labels, with fakemink's punctuation carried in the markup:
+   SYSTEM , STATUS . */
+.mon-title, .card-head, .layer-title, .do-group-title, .agents-caption,
+.strip, .badge, .chip, .sheet-txt small, .sheet-cancel, .pill,
+.control-hero h2, .screen-toggle, .agent-meta, .time-sep, .sys-note {
+  font-family: var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+
+/* mono owns every numeral, ID, timestamp, count, path and status string. */
+.kv .v, .agent-meta, .agent-log-line, .strip, .chip b, .badge,
+.task-state, .dur, .rec-time, .q-badge, .param-filename, .plugin-line b {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* runes: witch-house glyphwork. Muted by default — they are texture, not
+   signal, and they must not eat the cyan ration. */
+.rn { font-style: normal; color: var(--muted); }
+
+/* glyph flicker on state change (app.js toggles .flick) */
+@keyframes flick { 0%, 100% { opacity: 1; } 12% { opacity: 0.15; } 24% { opacity: 1; } 38% { opacity: 0.4; } 52% { opacity: 1; } }
+.flick { animation: flick 0.4s steps(2, end); }
+
+/* 44px hit areas for small glyphs — visuals stay lean, thumbs still land */
+.overflow-btn, .conn-dot, .layer-close, .agent-kill, .cancel-btn,
+.rec-cancel, .attach-tray .thumb .x, .sq-btn.send,
+.control-composer .send-btn, .audio-bubble .play { position: relative; }
+.overflow-btn::after, .conn-dot::after, .layer-close::after,
+.agent-kill::after, .cancel-btn::after, .rec-cancel::after,
+.attach-tray .thumb .x::after, .sq-btn.send::after,
+.control-composer .send-btn::after, .audio-bubble .play::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 44px; height: 44px; transform: translate(-50%, -50%);
+}
+/* conn-dot is rotated 45deg: counter-rotate the hit box so it stays an
+   axis-aligned 44px square instead of a diamond bleeding into the More btn */
+.conn-dot::after { transform: translate(-50%, -50%) rotate(-45deg); }
+
+/* ============================ header ============================ */
+#topbar {
+  flex-shrink: 0;
+  padding-top: var(--sat);
+  background: var(--field);
+  z-index: 40;
+}
+.nav-inner {
+  height: 52px;
+  display: flex; align-items: center; gap: 11px;
+  padding: 0 calc(14px + var(--sar)) 0 calc(14px + var(--sal));
+}
+.mark-sm { height: 30px; width: auto; color: var(--ink); opacity: 0.9; flex-shrink: 0; }
+.wordmark {
+  font-family: var(--sans); font-weight: 700;
+  font-size: 16px; letter-spacing: 0.26em; text-transform: uppercase;
+  color: var(--ink); padding-left: 0.12em; margin-right: auto;
+}
+.nav-runes { font-size: 11px; letter-spacing: 0.34em; color: var(--disabled); }
+
+.conn-dot {
+  width: 7px; height: 7px; flex-shrink: 0; cursor: pointer;
+  background: var(--hair);
+  transform: rotate(45deg);              /* a shard, not a dot */
+  transition: background var(--cold);
+}
+/* cyan #1 of 3 — the link is up. Flat, no glow: cool things do not bloom. */
+.conn-dot.up { background: var(--cyan); }
+
+.overflow-btn {
+  width: 40px; height: 40px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--hair); border-radius: var(--r);
+  color: var(--muted);
+  z-index: 1;   /* wins hit-testing over the conn-dot's expanded tap area */
+  transition: border-color var(--cold), color var(--cold);
+}
+.overflow-btn svg { width: 16px; height: 16px; stroke-width: 1.4; }
+.overflow-btn:active { border-color: var(--cyan); color: var(--cyan); }
+
+/* --- live monitor strip --- */
+.strip {
+  position: relative;
+  width: 100%;
+  height: 36px;
+  display: flex; align-items: center; gap: 14px;
+  padding: 0 calc(14px + var(--sar)) 0 calc(14px + var(--sal));
+  font-size: 10.5px; letter-spacing: 0.16em;
+  color: var(--muted);
+  overflow: hidden; white-space: nowrap;
+  text-align: left;
+}
+/* the tapered rule runs under the strip, not a full-width border */
+.strip::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+  background: linear-gradient(90deg,
+    rgba(237, 228, 214, 0) 0%, rgba(237, 228, 214, 0.05) 26%,
+    rgba(237, 228, 214, 0.2) 68%, rgba(237, 228, 214, 0.28) 70%,
+    transparent 70.4%);
+}
+/* a 36px strip is a primary control: extend its tap area down into the chat
+   gutter to clear 44px without changing a pixel of the visual */
+.strip::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 46px;
+}
+.strip-cell { display: inline-flex; align-items: center; gap: 7px; }
+.strip-cell .rn { font-size: 11px; letter-spacing: 0; }
+@media (max-width: 380px) { .strip-cell.dim { display: none; } }
+.strip-cell.dim { color: var(--muted); }
+/* a rune with no value is debris: hide the cell until the poll fills it */
+.strip-cell:has(> span:empty) { display: none; }
+.strip-cell.dim:empty { display: none; }
+.strip-cell b { font-weight: 400; color: var(--ink); }
+.strip-caret { margin-left: auto; color: var(--muted); font-size: 10px; transition: transform var(--cold); }
+.strip[aria-expanded="true"] .strip-caret { transform: rotate(180deg); }
+
+.strip-dot { width: 6px; height: 6px; background: var(--hair); transform: rotate(45deg); transition: background var(--cold); }
+/* cyan #2 of 3 — the daemon answers. Static: nothing pulses to imply life. */
+.strip.live #strip-word { color: var(--ink); }
+.strip.live .strip-dot { background: var(--cyan); }
+/* wrong. The chat carries the loud oxblood pill when the link drops, so the
+   strip — which is always on screen — takes the quiet outlined version. One
+   alarm shouts, the other just states the fact. */
+.strip.down #strip-word {
+  color: var(--ink); border: 1px solid var(--oxblood);
+  padding: 2px 7px; border-radius: var(--r);
+}
+.strip.down .strip-dot { background: var(--oxblood); }
+
+/* ==================== monitors (kernel + system) ==================== */
+.monitors {
+  display: none;
+  flex-shrink: 0;
+  /* vh fallback first: browsers without dvh would drop the declaration
+     entirely and let the drawer crush the chat column (last supported wins) */
+  max-height: 62vh;
+  max-height: 62dvh;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: var(--surface);
+  border-bottom: 1px solid var(--hair);
+}
+.monitors.open { display: block; }
+.side { padding: 18px calc(14px + var(--sar)) 22px calc(14px + var(--sal)); }
+.side + .side { border-top: 1px solid var(--hair); }
+
+.mon-title {
+  font-size: 11px; font-weight: 700; color: var(--ink);
+  display: flex; align-items: center; gap: 9px;
+  padding-bottom: 10px; margin-bottom: 14px;
+}
+.mon-title .rn { font-size: 13px; letter-spacing: 0; }
+
+.side-mark { display: none; }
+
+/* --- kernel --- */
+.kernel-chips { margin-left: auto; display: inline-flex; gap: 6px; letter-spacing: 0; }
+.chip {
+  font-size: 10px; letter-spacing: 0.14em;
+  color: var(--muted); border: 1px solid var(--hair); border-radius: var(--r);
+  padding: 3px 8px;
+  display: inline-flex; gap: 6px; align-items: center;
+  transition: color var(--cold), border-color var(--cold), box-shadow var(--warm);
+}
+.chip b { font-weight: 400; color: var(--ink); }
+/* an agent is running. Cyan, flat, no halo: this is a machine state, and the
+   page's one warm element is spoken for by the composer. */
+.chip.run.hot { border-color: var(--cyan-28); color: var(--cyan); }
+.chip.run.hot b { color: var(--cyan); }
+.chip.queued.hot { border-color: var(--ink-26); color: var(--ink); }
+
+.agents-spawn { display: flex; gap: 8px; align-items: stretch; }
+.agents-spawn input {
+  flex: 1; min-width: 0; background: var(--field); border: 1px solid var(--hair);
+  color: var(--ink); border-radius: var(--r); padding: 11px 12px;
+  font: 16px var(--sans); outline: none;   /* >=16px: no iOS focus zoom */
+  transition: border-color var(--cold);
+}
+.agents-spawn input:focus { border-color: var(--cyan-28); }
+.agents-spawn input::placeholder { color: var(--muted); }
+.agents-caption { color: var(--muted); font-size: 10px; letter-spacing: 0.16em; margin: 11px 1px 14px; }
+
+.agents-list { display: flex; flex-direction: column; gap: 9px; }
+.agent-card {
+  background: var(--field);
+  padding: 1px;
+}
+/* the active card gets the cyan brackets; a queued one only gets brighter
+   neutral. Elevation is the stroke, never a lighter grey. */
+.agent-card.is-running::before, .agent-card.is-running::after { border-color: var(--cyan-28); }
+.agent-card.is-queued::before, .agent-card.is-queued::after { border-color: var(--ink-14); }
+.agent-head { display: flex; align-items: center; gap: 11px; padding: 12px 13px; cursor: pointer; }
+.agent-head:active { background: var(--surface); }
+.agent-dot { width: 6px; height: 6px; flex-shrink: 0; background: var(--hair); transform: rotate(45deg); }
+.agent-dot.running { background: var(--cyan); }
+.agent-dot.queued { background: var(--muted); }
+.agent-dot.done { background: var(--ink); }
+.agent-dot.failed { background: var(--oxblood); }
+.agent-dot.killed { background: var(--disabled); }
+.agent-info { flex: 1; min-width: 0; }
+.agent-name { font-size: 13.5px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-meta { color: var(--muted); font-size: 10.5px; margin-top: 4px; letter-spacing: 0.1em; }
+.agent-meta .st-running { color: var(--cyan); }
+/* oxblood fails as text at 2.8:1 — it becomes a chip with bone on top */
+.agent-meta .st-failed {
+  color: var(--ink); background: var(--oxblood);
+  padding: 1px 5px; border-radius: var(--r);
+}
+
+.q-badge {
+  flex-shrink: 0;
+  font-size: 10px; letter-spacing: 0.1em;
+  border-radius: var(--r); padding: 3px 6px;
+  border: 1px solid var(--hair); color: var(--muted);
+}
+.q-badge.q0 { color: var(--ink); border-color: var(--ink-26); }
+.q-badge.q1 { color: var(--muted); }
+.q-badge.q2 { color: var(--muted); }
+.q-badge.ended { opacity: 0.4; }
+
+/* KILL is an outline until you commit to it. A filled oxblood chip on every
+   live agent would put three alarms on screen at once; oxblood is supposed to
+   mean something is wrong, and a running agent is not wrong. */
+.agent-kill {
+  flex-shrink: 0; border: 1px solid var(--oxblood);
+  background: transparent; color: var(--ink);
+  border-radius: var(--r); padding: 6px 11px; font-size: 10px;
+  letter-spacing: 0.16em; text-transform: uppercase;
+  transition: background var(--cold);
+}
+.agent-kill:active { background: var(--oxblood); }
+.agent-detail { display: none; padding: 0 13px 13px; }
+.agent-detail.open { display: block; }
+.agent-loading { color: var(--muted); font-size: 11px; padding: 4px 0; }
+.agent-goal-line, .agent-result { font-size: 13px; line-height: 1.5; margin-top: 9px; color: var(--ink); }
+.agent-goal-line .k, .agent-result .k {
+  display: block; color: var(--muted); font-size: 10px;
+  text-transform: uppercase; letter-spacing: 0.2em; margin-bottom: 3px;
+}
+.agent-result-body { white-space: pre-wrap; word-break: break-word; }
+.agent-logs { margin-top: 11px; padding-top: 9px;
+  display: flex; flex-direction: column; gap: 3px;
+  border-top: 1px solid var(--hair); }
+.agent-log-line { color: var(--muted); font-size: 11px; line-height: 1.5;
+  white-space: pre-wrap; word-break: break-word; }
+
+/* --- system cards --- */
+.card { padding: 14px 14px 13px; background: var(--field); }
+.card + .card { margin-top: 10px; }
+.card-head {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.2em;
+  color: var(--muted); display: flex; align-items: center; gap: 9px;
+  padding-bottom: 9px; margin-bottom: 11px;
+}
+.card-body { font-size: 13px; color: var(--ink); }
+.hb-dot { width: 6px; height: 6px; background: var(--hair); transform: rotate(45deg); }
+.hb-dot.up { background: var(--cyan); }
+.hb-dot.warn { background: var(--oxblood); }
+.badge {
+  margin-left: auto; color: var(--muted);
+  border: 1px solid var(--hair); border-radius: var(--r);
+  padding: 2px 7px; font-size: 10px; letter-spacing: 0.12em;
+}
+.kv { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; font-size: 13px; }
+.kv .k { color: var(--muted); }
+.kv .v { color: var(--ink); }
+
+.task-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 13px; position: relative; }
+.task-row::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, rgba(237, 228, 214, 0) 0%,
+    rgba(237, 228, 214, 0.16) 68%, rgba(237, 228, 214, 0.22) 70%, transparent 70.4%);
+}
+.task-row:last-child::after { display: none; }
+.task-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-state { color: var(--muted); font-size: 10.5px; letter-spacing: 0.1em; }
+.task-state.running { color: var(--cyan); }
+.task-state.failed, .task-state.timeout {
+  color: var(--ink); background: var(--oxblood); padding: 1px 6px; border-radius: var(--r);
+}
+.cancel-btn {
+  border: 1px solid var(--oxblood); background: transparent; color: var(--ink);
+  border-radius: var(--r); padding: 5px 10px; font-size: 10px;
+  text-transform: uppercase; letter-spacing: 0.16em;
+  transition: background var(--cold);
+}
+.cancel-btn:active { background: var(--oxblood); }
+
+.plugin-line { padding: 7px 0; font-size: 13px; position: relative; }
+.plugin-line::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, rgba(237, 228, 214, 0) 0%,
+    rgba(237, 228, 214, 0.14) 68%, rgba(237, 228, 214, 0.2) 70%, transparent 70.4%);
+}
+.plugin-line:last-child::after { display: none; }
+.plugin-line b { font-weight: 400; color: var(--ink); font-size: 12.5px; }
+.plugin-line .desc { color: var(--muted); font-size: 12px; display: block; margin-top: 2px; line-height: 1.45; }
+
+/* ============================ chat ============================ */
+/* overflow-x:clip (not hidden) — the sigil bleeds past the right edge without
+   creating a scroll container, so the amber halos can still spill vertically */
+#chat-col { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow-x: clip; }
+
+/* one oversized sigil, bleeding off an edge, behind everything. It is the
+   only thing on the page that moves at idle: 7% -> 9% over 30s. */
+.chat-sigil {
+  position: absolute; right: -30%; top: 50%;
+  height: 88%; width: auto; transform: translateY(-50%);
+  color: var(--cyan); opacity: 0.07; pointer-events: none;
+  animation: drift 30s ease-in-out infinite;
+}
+@keyframes drift { 0%, 100% { opacity: 0.07; } 50% { opacity: 0.09; } }
+
+.msg-log {
+  flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 20px calc(16px + var(--sar)) 18px calc(16px + var(--sal));
+  display: flex; flex-direction: column;
+  width: 100%; max-width: 780px; margin: 0 auto;
+  position: relative; z-index: 1;
+}
+.msg-log > :first-child { margin-top: auto; }
+.row { display: flex; flex-direction: column; margin-top: 10px; }
+.row.mine { align-items: flex-end; }
+.row.theirs { align-items: flex-start; }
+
+.bubble {
+  position: relative;
+  max-width: 80%;
+  padding: 10px 13px;
+  border-radius: var(--r);
+  font-size: 15px; line-height: 1.55;
+  letter-spacing: 0.002em;
+  white-space: pre-wrap; word-break: break-word;
+  animation: snap var(--cold);
+}
+@keyframes snap { from { opacity: 0; transform: translateY(4px); } }
+
+/* sent: a bone slab with a cut corner. The expensive half. */
+.mine .bubble {
+  background: var(--ink);
+  color: var(--field);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+/* received: no box. A stroke down the left edge that starts at nothing,
+   swells to a point at 70% and cuts off — the sigil line, at message scale. */
+.theirs .bubble {
+  background: transparent;
+  color: var(--ink);
+  padding-left: 15px;
+}
+.theirs .bubble::before {
+  content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 1px;
+  background: linear-gradient(180deg,
+    rgba(237, 228, 214, 0) 0%, rgba(237, 228, 214, 0.1) 26%,
+    rgba(237, 228, 214, 0.34) 68%, rgba(237, 228, 214, 0.44) 70%,
+    transparent 70.4%);
+  transform-origin: 50% 0;
+  animation: draw 900ms ease-out;
+}
+@keyframes draw { from { transform: scaleY(0); } }
+/* cyan #3 of 3 — the newest answer, and it moves down the log on its own. */
+.msg-log .row.theirs:last-child .bubble:not(.typing)::before {
+  background: linear-gradient(180deg,
+    var(--cyan-04) 0%, var(--cyan-10) 26%,
+    rgba(90, 215, 222, 0.5) 68%, rgba(90, 215, 222, 0.66) 70%,
+    transparent 70.4%);
+}
+.mine .bubble a { color: #1E4A4E; text-underline-offset: 2px; }
+.theirs .bubble a { color: var(--cyan); text-decoration-color: var(--cyan-28); text-underline-offset: 2px; }
+
+.time-sep {
+  align-self: center; color: var(--muted);
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.28em;
+  margin: 22px 0 6px;
+}
+.time-sep::before { content: "\16EB\00a0\00a0"; }
+.time-sep::after { content: "\00a0\00a0\16EB"; }
+
+.sys-note {
+  align-self: center; text-align: center;
+  color: var(--muted); font-size: 10.5px; letter-spacing: 0.2em;
+  margin: 12px 0; line-height: 1.6;
+}
+/* wrong: oxblood fill, bone text. Never coloured type on black. */
+.sys-note.offline {
+  color: var(--ink); background: var(--oxblood);
+  border-radius: var(--r); padding: 8px 14px;
+}
+
+/* THE IDLE STATE — the only serif on this page.
+   When the boot note is the log's sole child the field is empty: the note
+   floats to the optical centre as an epigraph, the sigil bleeds off the right,
+   and the amber sits alone in the lower third. Cover the amber and the lights
+   go out. The instant a real message lands, :last-child stops matching and it
+   snaps back to a plain system note. */
+.msg-log > .sys-note:first-child:last-child {
+  margin: auto 0;
+  font-family: var(--serif);
+  font-size: 21px; line-height: 1.5;
+  letter-spacing: 0.01em; text-transform: none;
+  color: var(--muted);
+  max-width: 22ch;
+  align-self: center;
+}
+
+/* --- media in bubbles --- */
+.msg-photo { display: block; max-width: 76%; border-radius: var(--r); margin-top: 6px;
+  border: 1px solid var(--hair); }
+.file-chip {
+  display: inline-flex; align-items: center; gap: 11px;
+  margin-top: 6px; padding: 10px 13px; border-radius: var(--r);
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--hair);
+  text-decoration: none; max-width: 76%;
+}
+.mine .file-chip { background: var(--ink); color: var(--field); border-color: transparent; }
+.file-chip .fi {
+  width: 30px; height: 30px; border-radius: var(--r); flex-shrink: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--hair); font-size: 14px;
+}
+/* app.js builds an unclassed span around the two labels — stack them */
+.file-chip > span:not(.fi) { display: flex; flex-direction: column; min-width: 0; }
+.file-chip .fname { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-chip .fsub { font-size: 10px; color: var(--muted); letter-spacing: 0.16em; text-transform: uppercase; margin-top: 2px; }
+.mine .file-chip .fsub { color: rgba(8, 7, 11, 0.55); }
+
+/* --- audio bubble --- */
+.audio-bubble { display: flex; align-items: center; gap: 11px; padding: 10px 13px; min-width: 200px; }
+.theirs .audio-bubble { padding-left: 15px; }
+.audio-bubble .play {
+  width: 28px; height: 28px; border-radius: var(--r); flex-shrink: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--hair);
+}
+.audio-bubble .play svg { fill: currentColor; stroke: none; width: 13px; height: 13px; }
+.mine .audio-bubble .play { border-color: rgba(8, 7, 11, 0.35); }
+.wave { display: flex; align-items: center; gap: 2.5px; flex: 1; height: 24px; }
+.wave i { width: 2px; background: currentColor; opacity: 0.4; height: 100%;
+  transform: scaleY(0.3); transform-origin: 50% 50%; }
+.audio-bubble.playing .wave i { opacity: 0.7; animation: wv 0.9s ease-in-out infinite; }
+.wave i:nth-child(3n) { animation-delay: 0.15s; }
+.wave i:nth-child(3n+1) { animation-delay: 0.3s; }
+/* compositor-only: bars scale, never relayout */
+@keyframes wv { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(0.9); } }
+.audio-bubble .dur { font-size: 10.5px; color: var(--muted); }
+.mine .audio-bubble .dur { color: rgba(8, 7, 11, 0.55); }
+
+/* --- typing indicator ---
+   AMBER (priority 2): Ymir is answering. This is the receive moment and it is
+   the only thing on screen allowed to breathe. */
+.typing { display: inline-flex; gap: 6px; padding: 13px 0 13px 15px; }
+/* must out-specify `.theirs .bubble::before` — the indicator is not a message
+   and must not draw the edge stroke */
+.theirs .bubble.typing::before { display: none; }
+.typing i {
+  width: 6px; height: 6px; background: var(--amber); transform: rotate(45deg);
+  box-shadow: 0 0 26px -6px var(--amber);
+  animation: breathe 1.2s ease-in-out infinite;
+}
+.typing i:nth-child(2) { animation-delay: 0.2s; }
+.typing i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes breathe { 0%, 100% { opacity: 0.28; } 50% { opacity: 1; } }
+
+/* ============================ composer ============================ */
+.composer {
+  flex-shrink: 0;
+  /* when the keyboard is up (--kb > 0) the home indicator is covered:
+     drop the safe-area pad so the row hugs the keyboard */
+  padding: 10px calc(12px + var(--sar))
+           calc(10px + max(var(--sab) - var(--kb), 0px))
+           calc(12px + var(--sal));
+  background: var(--field);
+  z-index: 30;
+  position: relative;
+}
+.composer::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+  background: linear-gradient(90deg,
+    rgba(237, 228, 214, 0) 0%, rgba(237, 228, 214, 0.05) 26%,
+    rgba(237, 228, 214, 0.18) 68%, rgba(237, 228, 214, 0.26) 70%,
+    transparent 70.4%);
+}
+.composer-row { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 780px; margin: 0 auto; }
+
+.sq-btn {
+  width: 44px; height: 44px; border-radius: var(--r); flex-shrink: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--hair); color: var(--muted);
+  transition: border-color var(--cold), color var(--cold), transform var(--cold);
+}
+.sq-btn svg { width: 18px; height: 18px; stroke-width: 1.5; }
+.sq-btn:active { transform: scale(0.94); }
+.sq-btn.mic:active, .sq-btn.plus:active { border-color: var(--cyan); color: var(--cyan); }
+
+/* THE RESTING LAMP.
+   At idle the composer is the only warm thing on the page, and it is always
+   in the lower third. Cover it and the lights genuinely go out — there is no
+   other lit element to fall back on. It deepens under the thumb and hands the
+   ration off entirely once you have something to send. */
+.field-wrap {
+  flex: 1; min-width: 0;   /* let the input shrink below its size-attr width */
+  display: flex; align-items: center;
+  background: var(--surface);
+  border-radius: var(--r);
+  min-height: 44px;
+  box-shadow: 0 0 48px -20px var(--amber);
+  transition: box-shadow var(--warm);
+}
+/* the composer is the one panel you have to find without looking, so its
+   brackets sit a step above the neutral hairline */
+.field-wrap::before, .field-wrap::after,
+.composer-field::before, .composer-field::after { border-color: var(--ink-26); width: 11px; height: 11px; }
+/* focus is structure: a cyan hairline on the brackets, flat, no glow */
+.field-wrap:focus-within::before, .field-wrap:focus-within::after { border-color: var(--cyan); }
+.field-wrap:focus-within { box-shadow: 0 0 48px -12px var(--amber); }
+
+#msg-input {
+  flex: 1; background: none; border: none; outline: none; color: var(--ink);
+  font: 16px/1.4 var(--sans); padding: 11px 12px; min-width: 0;
+  letter-spacing: 0.005em;
+}
+#msg-input::placeholder { color: var(--muted); letter-spacing: 0.16em; text-transform: uppercase; font-size: 12px; }
+
+/* AMBER (priority 1) — the send moment.
+   It does not exist until you have something to say, and when it appears it
+   blooms up over 1.2s. Press it and the whole warmth leaves the page for a
+   beat while the reply is on the wire. */
+.sq-btn.send {
+  width: 36px; height: 36px; margin: 0 4px 0 0; border: none;
+  background: var(--amber); color: var(--field);
+  box-shadow: 0 0 40px -10px var(--amber);
+  transition: opacity var(--warm), box-shadow var(--warm), transform var(--cold);
+}
+.sq-btn.send svg { width: 17px; height: 17px; stroke-width: 2.2; }
+.sq-btn.send:active { transform: scale(0.92); }
+.sq-btn.send:disabled {
+  opacity: 0; pointer-events: none; width: 0; margin: 0; box-shadow: none;
+  transition: opacity var(--cold), width var(--cold), margin var(--cold);
+}
+/* THE AMBER RATION, ENFORCED.
+   Exactly one warm element on screen, always, in this order:
+     1. the armed send button   — you have something to say
+     2. the typing indicator    — Ymir is answering
+     3. the composer field      — the resting lamp
+   Each rung switches the ones below it off. Nothing else on the page is ever
+   allowed to bloom, which is why the running-agent chip is cyan and not warm:
+   a machine state is structure, not the thing your hand is on. */
+body:has(#send-btn:not(:disabled)) .field-wrap,
+body:has(.typing) .field-wrap { box-shadow: none; }
+body:has(#send-btn:not(:disabled)) .typing i {
+  background: var(--muted); box-shadow: none;
+}
+/* CONTROL mirrors it: the send button hands the warmth to the dots while
+   Ymir is working, then takes it back. */
+body:has(.ctl-thinking) .control-composer .send-btn {
+  background: var(--ink); box-shadow: none;
+}
+body:has(.ctl-thinking) .control-composer .send-btn svg { stroke: var(--field); }
+
+.attach-tray { display: flex; gap: 9px; padding: 4px 2px 10px; overflow-x: auto;
+  max-width: 780px; margin: 0 auto; width: 100%; }
+.attach-tray .thumb {
+  position: relative; width: 56px; height: 56px; border-radius: var(--r);
+  background: var(--surface); border: 1px solid var(--hair); flex-shrink: 0;
+  /* no overflow:hidden here: it would clip the remove-x's 44px hit area;
+     the img crops itself, text wraps inside the box */
+  display: grid; place-items: center; font-size: 10px; color: var(--muted); text-align: center;
+  overflow-wrap: anywhere;
+}
+.attach-tray .thumb img {
+  width: 100%; height: 100%; object-fit: cover; border-radius: var(--r);
+}
+.attach-tray .thumb .x {
+  position: absolute; top: 2px; right: 2px; width: 16px; height: 16px;
+  border-radius: var(--r); background: var(--field); color: var(--ink);
+  border: 1px solid var(--hair);
+  display: grid; place-items: center; font-size: 11px; line-height: 1;
+}
+
+/* --- recording overlay: live capture, so it is oxblood --- */
+.rec-overlay {
+  display: flex; align-items: center; gap: 12px; padding: 3px 4px;
+  max-width: 780px; margin: 0 auto; width: 100%;
+  position: relative;
+}
+/* scanline, and ONLY here plus the screen mirror — panels showing live data.
+   Global scanlines are a costume. */
+.rec-overlay::before, .screen-scan {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.5) 0 1px, transparent 1px 3px);
+  opacity: 0.2;
+}
+.rec-cancel { color: var(--muted); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; }
+.rec-dot {
+  width: 8px; height: 8px; background: var(--oxblood); transform: rotate(45deg);
+  animation: breathe 1.2s ease-in-out infinite;
+}
+.rec-time { font-size: 12px; color: var(--muted); }
+.rec-wave { flex: 1; display: flex; align-items: center; gap: 3px; height: 22px; }
+.rec-wave i { flex: 1; background: var(--oxblood); height: 100%; transform: scaleY(0.3);
+  transform-origin: 50% 50%; animation: wv 0.7s ease-in-out infinite; }
+.rec-wave i:nth-child(odd) { animation-delay: 0.2s; }
+/* the send affordance is always the warm one, even mid-record */
+.rec-stop {
+  width: 44px; height: 44px; border-radius: var(--r);
+  background: var(--amber); color: var(--field);
+  box-shadow: 0 0 40px -10px var(--amber);
+  display: grid; place-items: center; position: relative; z-index: 1;
+}
+.rec-stop svg { width: 17px; height: 17px; stroke-width: 2.2; }
+
+/* ============================ layers ============================ */
+.layer {
+  position: fixed; inset: 0; z-index: 70;
+  background: var(--field);
+  display: flex; flex-direction: column;
+  padding-top: var(--sat);
+  padding-bottom: var(--kb);   /* fixed layers ignore body padding */
+  overflow: hidden;
+}
+/* each layer is its own page, so each gets its own sigil bleeding off an edge */
+.layer-sigil {
+  position: absolute; left: -20%; bottom: -8%;
+  height: 78%; width: auto;
+  color: var(--cyan); opacity: 0.07; pointer-events: none;
+  animation: drift 30s ease-in-out infinite;
+}
+.layer-head {
+  flex-shrink: 0; height: 52px;
+  display: flex; align-items: center; gap: 14px;
+  padding: 0 calc(14px + var(--sar)) 0 calc(14px + var(--sal));
+  position: relative; z-index: 1;
+}
+.layer-head::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, rgba(237, 228, 214, 0) 0%,
+    rgba(237, 228, 214, 0.06) 30%, rgba(237, 228, 214, 0.22) 68%,
+    rgba(237, 228, 214, 0.3) 70%, transparent 70.4%);
+}
+.layer-close {
+  width: 40px; height: 40px; border: 1px solid var(--hair); border-radius: var(--r);
+  display: grid; place-items: center; color: var(--muted); font-size: 12px;
+  transition: border-color var(--cold), color var(--cold);
+}
+.layer-close:active { border-color: var(--cyan); color: var(--cyan); }
+.layer-title {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.24em; color: var(--ink);
+}
+.layer-rune { margin-left: auto; font-size: 14px; color: var(--disabled); }
+
+/* --- rites (task grid) --- */
+.do-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 22px calc(14px + var(--sar)) calc(28px + var(--sab)) calc(14px + var(--sal));
+  width: 100%; max-width: 1000px; margin: 0 auto; position: relative; z-index: 1; }
+.do-groups { display: flex; flex-direction: column; gap: 30px; }
+.do-group-title {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.24em;
+  margin: 0 1px 13px; color: var(--muted);
+}
+/* the JS writes the category name; the punctuation is ours */
+.do-group-title::after { content: " ."; }
+.do-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 640px) { .do-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1000px) { .do-grid { grid-template-columns: repeat(4, 1fr); } }
+.do-card {
+  background: var(--surface);
+  padding: 14px;
+  display: flex; flex-direction: column; gap: 9px;
+  min-height: 108px; text-align: left; color: var(--ink);
+  transition: background var(--cold), box-shadow var(--warm);
+}
+/* a tap-target grid needs a real fill, so the brackets sit a step brighter to
+   keep reading as the mark rather than as a generic dark-mode card corner */
+.do-card::before, .do-card::after { border-color: var(--ink-14); }
+.do-card:active { background: #16121B; box-shadow: 0 0 44px -16px var(--amber); }
+.do-card:active::before, .do-card:active::after { border-color: var(--cyan); }
+.do-ico {
+  width: 28px; height: 28px; border-radius: var(--r);
+  display: grid; place-items: center;
+  border: 1px solid var(--hair); color: var(--muted);
+  font-family: var(--sans); font-weight: 700; font-size: 12px; letter-spacing: 0;
+  transition: color var(--cold), border-color var(--cold);
+}
+.do-card:active .do-ico { color: var(--cyan); border-color: var(--cyan-28); }
+.do-card .lbl { font-size: 13.5px; line-height: 1.3; color: var(--ink); }
+.do-card .desc { font-size: 12px; color: var(--muted); line-height: 1.45;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* --- control --- */
+.control-scroll {
+  flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 12px calc(16px + var(--sar)) 12px calc(16px + var(--sal));
+  width: 100%; max-width: 780px; margin: 0 auto; position: relative; z-index: 1;
+}
+.control-hero { text-align: center; padding: 34px 8px 20px; }
+.control-hero h2 {
+  font-family: var(--sans); font-weight: 700;
+  letter-spacing: 0.2em; font-size: 17px; color: var(--ink); margin: 0 0 14px;
+}
+/* this layer's single serif: an epigraph, nothing else */
+.control-hero p {
+  font-family: var(--serif); font-size: 17px; line-height: 1.5;
+  letter-spacing: 0.01em; text-transform: none; color: var(--muted);
+  max-width: 30ch; margin: 0 auto;
+}
+.control-suggests { display: flex; flex-direction: column; gap: 9px; margin: 26px auto 10px; max-width: 480px; }
+.control-suggests .suggest {
+  text-align: left;
+  background: var(--surface); color: var(--ink);
+  font-size: 13.5px; line-height: 1.45; padding: 15px 16px; border-radius: var(--r); min-height: 48px;
+  transition: background var(--cold);
+}
+.control-suggests .suggest:active { background: #16121B; }
+.control-suggests .suggest:active::before, .control-suggests .suggest:active::after { border-color: var(--cyan); }
+.control-log { display: flex; flex-direction: column; gap: 10px; max-width: 580px; margin: 10px auto 0; }
+.ctl-row {
+  padding: 11px 14px; border-radius: var(--r); font-size: 14px; line-height: 1.55;
+  white-space: pre-wrap; word-break: break-word; animation: snap var(--cold);
+  position: relative;
+}
+.ctl-you { align-self: flex-end; max-width: 82%;
+  background: var(--ink); color: var(--field);
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%); }
+.ctl-ymir { align-self: flex-start; max-width: 92%;
+  background: transparent; color: var(--ink); padding-left: 16px; }
+.ctl-ymir::before {
+  content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 1px;
+  background: linear-gradient(180deg, rgba(237, 228, 214, 0) 0%,
+    rgba(237, 228, 214, 0.1) 26%, rgba(237, 228, 214, 0.34) 68%,
+    rgba(237, 228, 214, 0.44) 70%, transparent 70.4%);
+}
+.ctl-thinking { padding: 13px 0 13px 16px; }
+.ctl-row.ctl-thinking::before { display: none; }   /* same rule as .typing */
+.ctl-thinking .dots { display: inline-flex; gap: 6px; }
+.ctl-thinking .dots i { width: 6px; height: 6px; background: var(--amber);
+  transform: rotate(45deg); box-shadow: 0 0 26px -6px var(--amber);
+  animation: breathe 1.2s ease-in-out infinite; }
+.ctl-thinking .dots i:nth-child(2) { animation-delay: 0.2s; }
+.ctl-thinking .dots i:nth-child(3) { animation-delay: 0.4s; }
+
+.control-composer {
+  flex-shrink: 0;
+  padding: 10px calc(12px + var(--sar))
+           calc(10px + max(var(--sab) - var(--kb), 0px))
+           calc(12px + var(--sal));
+  background: var(--field);
+  position: relative; z-index: 1;
+}
+.control-composer::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+  background: linear-gradient(90deg, rgba(237, 228, 214, 0) 0%,
+    rgba(237, 228, 214, 0.05) 26%, rgba(237, 228, 214, 0.18) 68%,
+    rgba(237, 228, 214, 0.26) 70%, transparent 70.4%);
+}
+.control-composer .composer-field {
+  display: flex; align-items: flex-end; gap: 8px;
+  background: var(--surface);
+  border-radius: var(--r); padding: 4px 4px 4px 14px;
+  max-width: 780px; margin: 0 auto;
+}
+.control-composer textarea {
+  flex: 1; border: none; background: transparent; resize: none; outline: none;
+  font: 16px/1.45 var(--sans); color: var(--ink);
+  max-height: 120px; padding: 10px 0;
+}
+.control-composer textarea::placeholder { color: var(--muted); letter-spacing: 0.16em; text-transform: uppercase; font-size: 12px; }
+/* this layer's amber: the send affordance, lower third, where the hand is */
+.control-composer .send-btn {
+  width: 40px; height: 40px; flex-shrink: 0; border: none; border-radius: var(--r);
+  background: var(--amber); color: var(--field); display: grid; place-items: center;
+  box-shadow: 0 0 40px -10px var(--amber);
+  transition: transform var(--cold);
+}
+.control-composer .send-btn:active { transform: scale(0.92); }
+.control-composer .send-btn svg { width: 17px; height: 17px; stroke: var(--field); stroke-width: 2.2; }
+
+/* --- live screen viewer --- */
+.screen-toggle-row { display: flex; justify-content: center; margin: 4px auto 14px; }
+.screen-toggle {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 8px 16px; border: 1px solid var(--hair); border-radius: var(--r);
+  background: transparent; color: var(--muted); font-size: 10px;
+  letter-spacing: 0.2em; min-height: 44px;
+  transition: color var(--cold), border-color var(--cold);
+}
+.screen-toggle .ic { width: 15px; height: 15px; }
+.screen-toggle.on { border-color: var(--cyan-28); color: var(--ink); }
+.screen-toggle .live-dot { width: 7px; height: 7px; transform: rotate(45deg); background: transparent; }
+/* genuinely live capture -> oxblood, static */
+.screen-toggle.on .live-dot { background: var(--oxblood); }
+.screen-panel {
+  max-width: 660px; margin: 0 auto 18px; border-radius: var(--r);
+  background: #000; position: relative;
+  aspect-ratio: 16 / 10;
+}
+.screen-panel.hidden { display: none; }
+.screen-panel img { width: 100%; height: 100%; object-fit: contain; display: none; background: #000; }
+.screen-status {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  color: var(--muted); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+  text-align: center; padding: 16px; z-index: 1;
+}
+/* app.js flips this to display:block on error; keep it centred anyway */
+.screen-status[style*="display: block"] { display: grid !important; }
+
+/* ============================ sheets ============================ */
+/* deep enough that the composer under the sheet stops competing — a sheet is
+   a single decision and nothing else on screen should look live */
+.scrim { position: fixed; inset: 0; background: rgba(8, 7, 11, 0.93); z-index: 75; }
+.sheet {
+  position: fixed; left: calc(12px + var(--sal)); right: calc(12px + var(--sar));
+  bottom: calc(12px + var(--sab) + var(--kb)); z-index: 80;
+  display: flex; flex-direction: column; gap: 8px;
+  animation: sheetUp 220ms cubic-bezier(0.2, 0, 0, 1);
+  max-width: 480px; margin: 0 auto;
+}
+@keyframes sheetUp { from { transform: translateY(24px); opacity: 0; } }
+.sheet-item, .sheet-cancel {
+  background: var(--surface);
+  border-radius: var(--r); padding: 15px 16px;
+  display: flex; align-items: center; gap: 14px;
+  text-decoration: none; min-height: 56px;
+  transition: background var(--cold);
+}
+.sheet-item { color: var(--ink); }
+.sheet-item:active { background: #16121B; }
+.sheet-item:active::before, .sheet-item:active::after { border-color: var(--cyan); }
+.sheet-ic { width: 19px; height: 19px; color: var(--cyan); stroke-width: 1.4; flex-shrink: 0; }
+.sheet-rn { font-size: 17px; width: 19px; text-align: center; color: var(--cyan); flex-shrink: 0; }
+.sheet-txt { display: flex; flex-direction: column; text-align: left; }
+.sheet-txt b { font-weight: 700; font-size: 11px; letter-spacing: 0.22em; }
+.sheet-txt small { font-size: 11px; color: var(--muted); letter-spacing: 0.1em; margin-top: 3px; }
+.sheet-cancel {
+  justify-content: center; color: var(--muted); font-size: 10px;
+  letter-spacing: 0.24em; min-height: 48px;
+  border: 1px solid var(--hair); background: transparent;
+}
+.param-sheet {
+  background: var(--surface);
+  border-radius: var(--r); padding: 18px; gap: 13px;
+}
+.param-title { font-family: var(--sans); font-weight: 700; font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; }
+.param-sub { font-size: 12.5px; line-height: 1.45; color: var(--muted); margin-top: -6px; }
+.param-input {
+  background: var(--field); border: 1px solid var(--hair); border-radius: var(--r);
+  padding: 12px 13px; font: 16px var(--sans); color: var(--ink); outline: none;
+  transition: border-color var(--cold);
+}
+.param-input:focus { border-color: var(--cyan-28); }
+.param-input::placeholder { color: var(--muted); }
+.param-filerow { display: flex; align-items: center; gap: 12px; }
+.param-filename { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.param-actions { display: flex; gap: 9px; margin-top: 2px; }
+.half { flex: 1; }
+.sheet-cancel.half, .pill.half { justify-content: center; padding: 12px; }
+
+.pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  background: transparent; border: 1px solid var(--hair);
+  color: var(--ink); border-radius: var(--r); padding: 8px 16px;
+  font-size: 10px; letter-spacing: 0.2em;
+  min-height: 44px;
+  transition: transform var(--cold), opacity var(--cold);
+}
+.pill:active { transform: scale(0.97); }
+.pill:disabled { opacity: 0.4; pointer-events: none; }
+/* the primary in a sheet is warm — same rule, it is where the hand goes.
+   A sheet is a single decision on a scrimmed page, so nothing competes. */
+.pill.primary {
+  background: var(--amber); color: var(--field); border-color: transparent;
+  box-shadow: 0 0 40px -12px var(--amber);
+}
+/* SPAWN is the one exception: it lives permanently in the kernel rail, where
+   the amber ration already belongs to "an agent is running". A persistent
+   control is not the current thing, so it takes the bone slab instead. */
+.agents-spawn .pill.primary {
+  background: var(--ink); color: var(--field); box-shadow: none;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+
+/* ============================ desktop ============================ */
+@media (min-width: 900px) {
+  body {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr) 360px;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "top top top"
+      "sys chat kern";
+  }
+  #topbar { grid-area: top; }
+  .strip { cursor: default; }
+  .strip::after { display: none; }
+  .strip-caret { display: none; }
+
+  .monitors { display: contents; }
+  .monitors .side { overflow-y: auto; min-height: 0; background: var(--field); }
+  #side-system { grid-area: sys; border-right: 1px solid var(--hair); }
+  #side-kernel { grid-area: kern; border-left: 1px solid var(--hair); }
+  .side + .side { border-top: none; }
+
+  #chat-col { grid-area: chat; }
+  .chat-sigil { right: -14%; height: 76%; }
+  .msg-log { padding: 30px 32px 24px; }
+  .bubble { max-width: 66%; }
+
+  /* the landing composition: the mark enthroned atop the system rail */
+  .side-mark {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 22px 0 26px; gap: 14px;
+    margin-bottom: 22px; position: relative;
+  }
+  .side-mark::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+    background: linear-gradient(90deg, rgba(237, 228, 214, 0) 0%,
+      rgba(237, 228, 214, 0.06) 30%, rgba(237, 228, 214, 0.22) 68%,
+      rgba(237, 228, 214, 0.3) 70%, transparent 70.4%);
+  }
+  .side-mark svg { height: 168px; color: var(--ink); opacity: 0.92; }
+  .side-word {
+    font-family: var(--sans); font-weight: 700; font-size: 20px;
+    letter-spacing: 0.4em; padding-left: 0.4em; color: var(--ink);
+    text-transform: uppercase;
+  }
+  .side-runes { font-size: 10px; letter-spacing: 0.34em; color: var(--disabled); }
+
+  .nav-runes { display: inline; }
+  .layer-sigil { left: -8%; height: 88%; }
+}
+@media (max-width: 440px) { .nav-runes { display: none; } }
+
+/* ============================ motion ============================ */
+/* Cold snaps stay — they are feedback, not decoration. Everything that loops,
+   breathes or fringes is killed. */
+@media (prefers-reduced-motion: reduce) {
+  .chat-sigil, .layer-sigil { animation: none; opacity: 0.07; }
+  .typing i, .ctl-thinking .dots i, .rec-dot { animation: none; opacity: 1; }
+  .audio-bubble.playing .wave i, .rec-wave i { animation: none; }
+  .flick, .bubble, .ctl-row, .sheet, .theirs .bubble::before { animation: none; }
+  .do-card:active .lbl, .sheet-item:active .sheet-txt b,
+  .suggest:active, .pill:active { text-shadow: none; }
+}

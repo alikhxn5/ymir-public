@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE. Rendered to com.adept.ymir.studiowatch.plist by scripts/render-plists.sh,
+     which substitutes this checkout's absolute path for the YMIR-DIR
+     placeholder below. Edit THIS file, never the rendered one: the rendered
+     plist is gitignored and overwritten on every render.
+
+     STUDIO SIDE. Runs scripts/studio_watch.py, layer 2 of the 2026-08-04
+     design: one declarative registry of probes over the surfaces nothing else
+     watches. The alerting path itself, the five public hostnames, the tunnel,
+     the six unmonitored LaunchAgents, feed freshness and the Access wall. Zero
+     LLM tokens, and every failure string is fixed and stored next to its probe.
+
+     THE VENV PYTHON IS REQUIRED, not a preference. Full Disk Access for
+     chat.db and Apple Events for Messages are both path-pinned to that
+     interpreter. Under any other binary those probes degrade to unknown, and
+     an unknown is not a pass, so the sweep would lose exactly the checks that
+     matter most while still exiting 0.
+
+     Distinct from com.adept.ymir.watchdog, which stays as it is. That job
+     restarts the daemon and stamps data/.watchdog-liveness every 300s. This
+     one is a read-only observer with its own dead-man stamp at
+     data/.studio_watch-liveness.
+
+     TEN MINUTES, not five. Roughly forty probes, many of them network round
+     trips, and the fastest-moving P1 surfaces are already covered from the
+     MacBook by com.adept.ymir.offbox every 300s. Ten minutes keeps the request
+     volume against the public endpoints reasonable. The script debounces per
+     probe id (30 minutes for P1, an hour for P2, a day for P3), so a shorter
+     interval here would add load without adding pages.
+
+     RunAtLoad is true so a reboot or a deploy gets a full sweep at once
+     instead of leaving every one of these surfaces unwatched for a whole
+     interval. That is the same defect this branch fixes on the musicfeed job.
+
+     TWO LOG FILES, ON PURPOSE. studio_watch.py writes its own structured log
+     to data/studio_watch.log. Pointing launchd's stdout at that same file
+     would give it two independent writers and interleave the lines, so
+     launchd's copy lands in data/studiowatch-launchd.log instead. Read the
+     underscored one for the report and this one for a crash.
+
+     No TZ here. studio_watch.py pins America/Chicago internally for the probes
+     that compare against "today" and "this hour", so a second copy of the zone
+     in this file would be a second thing to keep in step. PATH does need
+     setting: launchd's default omits /opt/homebrew/bin.
+
+     XPC_SERVICE_NAME is set by launchd itself, to the Label below. The script
+     reads it to tell a launchd run from an ssh run, which is what lets it
+     report a real FDA fault as a failure here and as an unknown over ssh. Do
+     not set it by hand.
+
+     DIGEST. The P3 roll-up is a separate mode of the same script, selected by
+     its digest flag and debounced at 12 hours inside the script. If it should
+     run on its own cadence it needs its own label and its own plist. This job
+     runs the once mode in ProgramArguments below and nothing else.
+
+     NO DOUBLE HYPHEN IN THIS BANNER. An XML comment may not contain one, and
+     an earlier version of this paragraph spelled both flags out with theirs,
+     which left the template unparsable by every XML tool. render-plists.sh
+     strips the banner, so the rendered plist was fine and nothing complained.
+     tests/test_plist_templates.py parses the templates themselves now. Write
+     flag names in here without their leading hyphens. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.adept.ymir.studiowatch</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__YMIR_DIR__/.venv/bin/python</string>
+		<string>-u</string>
+		<string>__YMIR_DIR__/scripts/studio_watch.py</string>
+		<string>--once</string>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>__YMIR_DIR__</string>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StartInterval</key>
+	<integer>600</integer>
+	<key>StandardOutPath</key>
+	<string>__YMIR_DIR__/data/studiowatch-launchd.log</string>
+	<key>StandardErrorPath</key>
+	<string>__YMIR_DIR__/data/studiowatch-launchd.log</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>YMIR_DIR</key>
+		<string>__YMIR_DIR__</string>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+	<key>ExitTimeOut</key>
+	<integer>300</integer>
+</dict>
+</plist>

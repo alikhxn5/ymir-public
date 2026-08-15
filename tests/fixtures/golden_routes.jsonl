@@ -1,0 +1,118 @@
+{"text": "what's my day look like", "intent": "morningbrief"}
+{"text": "what should i focus on today", "intent": "chief"}
+{"text": "make me a plan for this week", "intent": "chief"}
+{"text": "what are my priorities right now", "intent": "chief"}
+{"text": "where do things stand overall", "intent": "chief"}
+{"text": "connect the dots for me chief", "intent": "chief"}
+{"text": "ran 3 miles this morning", "intent": "health"}
+{"text": "add dune to my reading list", "intent": "reading"}
+{"text": "did meditation today", "intent": "habit"}
+{"text": "triage my inbox", "intent": "inbox_triage"}
+{"text": "draft a reply to the advisor email", "intent": "email_draft"}
+{"text": "put a dentist appointment on my calendar friday 2pm", "intent": "calendar"}
+{"text": "what's in my icloud drive under Knowledge", "intent": "icloud"}
+{"text": "remember that my gym code is 0000", "intent": "memory_write"}
+{"text": "learn: keep briefs to five lines", "intent": "learn"}
+{"text": "what have you learned so far", "intent": "learnings"}
+{"text": "what are you watching for me", "intent": "proactive"}
+{"text": "meds done", "intent": "meds"}
+{"text": "gate status", "intent": "gates"}
+{"text": "what's due this week", "intent": "canvas"}
+{"text": "help me get started on the databases homework", "intent": "assignment"}
+{"text": "research the operating systems assignment for me", "intent": "assignment"}
+{"text": "draft the coursework writeup for chem lab", "intent": "assignment"}
+{"text": "summarize this paper for the lit review", "intent": "litreview"}
+{"text": "add this pdf to the RQ spreadsheet", "intent": "litreview"}
+{"text": "how's the market today", "intent": "markets"}
+{"text": "what are stocks doing", "intent": "stocks"}
+{"text": "biggest movers today", "intent": "stocks"}
+{"text": "how's btc looking", "intent": "crypto"}
+{"text": "give me the forex read on the dollar", "intent": "forex"}
+{"text": "what does the lstm model say to buy", "intent": "mlsignals"}
+{"text": "backtest the model", "intent": "backtest"}
+{"text": "spent $45 on inventory", "intent": "finance"}
+{"text": "money status", "intent": "money"}
+{"text": "how's the shop doing", "intent": "commerce"}
+{"text": "store ledger", "intent": "ledger"}
+{"text": "store ops rundown", "intent": "storeops"}
+{"text": "landed cost on 200 units at $3.20 each with $180 shipping", "intent": "profit"}
+{"text": "find me a supplier for magsafe phone mounts", "intent": "sourcing"}
+{"text": "csuite briefing", "intent": "csuite"}
+{"text": "is fba worth it for small electronics", "intent": "fba"}
+{"text": "thinking about dropshipping car accessories, worth it", "intent": "dropshipping"}
+{"text": "what should i be reselling this month", "intent": "reselling"}
+{"text": "give me a marketing plan for the store", "intent": "marketing"}
+{"text": "how many hoodies do we have in stock on shopify", "intent": "shopify"}
+{"text": "shop: set the hoodie price to 39.99", "intent": "shopify_write"}
+{"text": "seo plan for the storefront", "intent": "seo"}
+{"text": "how does the youtube algorithm treat shorts now", "intent": "youtube"}
+{"text": "how do i actually grow on tiktok", "intent": "tiktok"}
+{"text": "why did instagram stop pushing my reels", "intent": "algorithm"}
+{"text": "reel ideas for this weekend", "intent": "igrowth"}
+{"text": "good shoot spots around nashville", "intent": "igrowth"}
+{"text": "plan out my next car reel", "intent": "igrowth"}
+{"text": "car reel concepts with song pairings", "intent": "igrowth"}
+{"text": "growth ideas for the car page", "intent": "igrowth"}
+{"text": "ig stats this week", "intent": "instagram"}
+{"text": "how did my top reels perform", "intent": "instagram"}
+{"text": "what's my instagram reach looking like", "intent": "instagram"}
+{"text": "update my linkedin headline for AI roles", "intent": "linkedin"}
+{"text": "tighten up my resume for ml engineer roles", "intent": "resume"}
+{"text": "any AI jobs in the bay area worth applying to", "intent": "jobsearch"}
+{"text": "career plan for getting into a bay area lab", "intent": "career"}
+{"text": "log to the build log: torqued the driveshaft bolts to spec", "intent": "garage"}
+{"text": "draft my weekly post", "intent": "weeklypost"}
+{"text": "https://soundcloud.com/artist/track-one", "intent": "music"}
+{"text": "add this to my library https://youtu.be/dQw4w9WgXcQ", "intent": "music"}
+{"text": "rip this to mp3 https://soundcloud.com/artist/track", "intent": "rip"}
+{"text": "send me the file for that song, not apple music", "intent": "rip"}
+{"text": "sync my soundcloud likes", "intent": "soundcloud_sync"}
+{"text": "make me a dark trap beat around 140", "intent": "beat"}
+{"text": "produce something in the style of a memphis type beat", "intent": "produce"}
+{"text": "master this track", "intent": "master"}
+{"text": "cut this footage to the beat of the song", "intent": "beatedit"}
+{"text": "gimme a cut sheet for this song", "intent": "beatedit"}
+{"text": "convert this heic to jpg", "intent": "convert"}
+{"text": "where can i watch blade runner for free", "intent": "movie"}
+{"text": "ping me when interstellar goes free somewhere", "intent": "watchlist"}
+{"text": "add ken carson to my artist watchlist", "intent": "watchlist"}
+{"text": "add dark mode to free-movie-finder", "intent": "devjob"}
+{"text": "build me a landing page for the detailing side hustle", "intent": "website"}
+{"text": "recreate a habit tracker like streaks as an iphone app", "intent": "appfactory"}
+{"text": "build habitflow", "intent": "buildapp"}
+{"text": "architect a home security camera pipeline for me", "intent": "architect"}
+{"text": "deep dive on vector databases vs sqlite fts", "intent": "orchestrate"}
+{"text": "orchestrate research on the best llc setup for reselling", "intent": "orchestrate"}
+{"text": "show me the plan for that swarm run", "intent": "showplan"}
+{"text": "spin up a swarm on nashville car meet demographics", "intent": "orchestrate"}
+{"text": "ps", "intent": "ps"}
+{"text": "spawn an agent to research copart auctions", "intent": "spawn"}
+{"text": "kill the auction research agent", "intent": "killagent"}
+{"text": "show me the log for the seo agent", "intent": "agentlog"}
+{"text": "resume the agent that got interrupted", "intent": "resumeagent"}
+{"text": "mac: clean up my downloads folder", "intent": "device"}
+{"text": "open notes and add milk to the grocery list", "intent": "device"}
+{"text": "take over the screen and click through the installer for me", "intent": "device"}
+{"text": "queue a goal for tonight's night shift", "intent": "nightshift"}
+{"text": "code quality report on ~/jarvis", "intent": "measure"}
+{"text": "what's going on in the world", "intent": "worldbrief"}
+{"text": "catch me up on the news", "intent": "worldbrief"}
+{"text": "send her the family brief", "intent": "kinbrief"}
+{"text": "what can you do", "intent": "help"}
+{"text": "ymir status", "intent": "status"}
+{"text": "run a self check", "intent": "selfcheck"}
+{"text": "is ymir healthy right now", "intent": "selfcheck"}
+{"text": "full diagnostics", "intent": "selfcheck"}
+{"text": "any new code on main", "intent": "update_check"}
+{"text": "update yourself", "intent": "selfupdate"}
+{"text": "what skills do you have", "intent": "skillctl"}
+{"text": "teach yourself: market-open brief — pull futures then movers, keep it to 6 lines", "intent": "skillctl"}
+{"text": "routing report", "intent": "routing_report"}
+{"text": "what's the capital of mongolia", "intent": "chat"}
+{"text": "you think i should double major", "intent": "chat"}
+{"text": "lol that's wild", "intent": "chat"}
+{"text": "explain quantum entanglement like i'm 12", "intent": "chat"}
+{"text": "good gift ideas for my mom's birthday", "intent": "chat"}
+{"text": "how many oz in a liter", "intent": "chat"}
+{"text": "thoughts on the new iphone", "intent": "chat"}
+{"text": "settle a debate: is a hotdog a sandwich", "intent": "chat"}

@@ -1,0 +1,84 @@
+name: tests
+
+# The README states counts and behaviour about a daemon that runs on one Mac.
+# Everything here is offline by construction: no `claude -p`, no network, no
+# Messages database, no launchd. That is what makes it runnable by anyone, and
+# running it somewhere that is not the author's laptop is the only thing that
+# turns "the suite passes" from a claim into evidence.
+#
+# macOS runner on purpose. Ymir is a macOS daemon and several tests read plist
+# templates and macOS path shapes. Passing on Linux would prove less.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -r requirements.txt
+
+      - name: Compile every module
+        run: |
+          .venv/bin/python -m py_compile \
+            ymir/*.py ymir/kernel/*.py ymir/transports/*.py ymir/plugins/*.py
+
+      - name: Plugin discovery and intent collisions
+        # A second plugin claiming an existing intent makes routing
+        # non-deterministic, and the failure is silent at runtime.
+        run: |
+          YMIR_DATA_DIR=$(mktemp -d) .venv/bin/python -c "
+          from ymir.plugins.base import discover
+          ps = discover()
+          ints = [i for p in ps for i in p.intents]
+          assert len(ints) == len(set(ints)), 'intent collision'
+          assert 'chat' in set(ints), 'the chat fallback is missing'
+          print(len(ps), 'plugins,', len(set(ints)), 'intents')
+          "
+
+      - name: Put a claude CLI stub on PATH
+        # Five tests assert how a backend failure is CLASSIFIED (quota, auth,
+        # protocol). ymir/brain.py:234 probes shutil.which("claude") first and
+        # short-circuits to "unavailable" when the CLI is absent, so on a
+        # runner without it those five see the wrong category and fail for a
+        # reason unrelated to what they test.
+        #
+        # The stub is never meaningfully run: the tests replace the subprocess
+        # call itself and this only has to make the PATH probe resolve. A
+        # working Claude CLI is a documented prerequisite of the project, so
+        # standing one in is closer to the real environment than leaving PATH
+        # empty. Nothing here can reach Anthropic: it exits 1 and prints
+        # nothing.
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          printf '#!/bin/sh\nexit 1\n' > "$HOME/.local/bin/claude"
+          chmod +x "$HOME/.local/bin/claude"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Tests
+        # scripts/test.sh points YMIR_DATA_DIR at a throwaway state root.
+        # tests/test_isolation.py fails loudly if the suite is ever started
+        # without it, which is how the live checkout used to get written.
+        run: bash scripts/test.sh

@@ -1,0 +1,68 @@
+# Paths that are NOT part of the public release.
+#
+# One list, two readers: scripts/export-public.sh leaves these out of the built
+# tree, and tests/test_publishable.py skips them when it scans this repo. That
+# is deliberate. If only the export knew, the scans would fail forever on files
+# that never ship and a permanently red suite teaches you to ignore it. If only
+# the test knew, an excluded file could quietly come back.
+#
+# Every entry carries a reason. An exclusion without an argument is how a file
+# gets dropped for no reason and how the next one gets added without thought.
+#
+# Format: one path prefix per line, relative to the repo root. Blank lines and
+# # comments ignored. A directory excludes everything under it.
+
+# --- personal infrastructure -------------------------------------------------
+# These probe one owner's domain, his two machines by home directory, and his
+# SoundCloud. They are monitoring for a single deployment, not part of what the
+# assistant is, and they cannot be made generic without becoming pointless.
+scripts/offbox_watch.sh
+scripts/studio_watch.py
+scripts/studio_watch.md
+scripts/music_feed.py
+scripts/newsyslog-ymir.conf
+tests/test_offbox_watch.py
+tests/test_studio_watch.py
+tests/test_insiders_ua.py
+# These two import scripts/studio_watch.py directly, so they cannot ship
+# without it. Excluding a module means excluding what imports it; the export's
+# own test run is what caught this.
+tests/test_plist_templates.py
+tests/test_canary_matcher.py
+
+# --- internal memos and working documents ------------------------------------
+# Plans and specs written to the owner, drafts of guest terms, a rollout memo
+# for a student organisation, and a dossier whose own footer states it is
+# prepared for named recipients and not published.
+docs/superpowers
+docs/dossier
+docs/swana-rollout.md
+docs/guest-terms-draft.md
+docs/terms-corrections.md
+docs/commerce-design-brief.md
+docs/2026-08-04-persona-authority-audit.md
+docs/2026-08-04-persona-lens-draft.md
+
+# --- identity ----------------------------------------------------------------
+# A skill whose entire content is the owner's identity: legal name, alias,
+# university, graduation date, home city, student-organisation offices.
+skills/public-voice
+
+# --- machine-local harness config --------------------------------------------
+# Points at an absolute path on one machine.
+.claude/settings.json
+
+# --- the owner's personal website --------------------------------------------
+# The served copy of ilovemcars.com. The header of export-public.sh already
+# names this as a category that must never ship, but the paths were never
+# listed, so both directories were published on 2026-08-14.
+# One of those files narrated the owner's de-anonymisation problem in public,
+# including a reference to the takedown it was meant to close; another tied his
+# given name to a music alias. A document explaining how a name was removed is
+# worse than the name. Neither is quoted further here, because this file ships.
+landing
+rotation
+
+# --- third-party copyrighted material ----------------------------------------
+# Implementation notes quoting a purchased training program (c) its author.
+docs/2026-08-15-lifting-plugin-plan.md

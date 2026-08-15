@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE. Rendered to com.adept.ymir.canary.plist by scripts/render-plists.sh, which
+     substitutes this checkout's absolute path for the YMIR-DIR placeholder
+     below. Edit THIS file, never the rendered one: the rendered plist is
+     gitignored and overwritten on every render.
+
+     STUDIO SIDE. This is the sending half of the delivery canary. The
+     verifying half is com.adept.ymir.canaryverify on the MacBook, which reads
+     the MacBook's own chat.db. Loading this one alone proves nothing: it can
+     only report that Messages accepted the text, which is exactly the claim
+     that was false 205 times between 2026-07-15 and 2026-08-04.
+
+     The venv python on purpose. It is the interpreter that holds the TCC
+     Automation grant for Messages and the only sender in this tree with a live
+     delivery record. The grant is path-pinned, so a `brew upgrade python` that
+     moves the interpreter kills this job. That failure is exactly what the
+     MacBook verifier is there to catch.
+
+     RunAtLoad is true so a reboot or a deploy produces a canary immediately
+     rather than leaving the send path unproven for a full StartInterval.
+
+     YMIR_CANARY_INTERVAL_S below MUST match StartInterval. The script writes
+     that number into the message body as "i=<seconds>" and the MacBook
+     verifier sizes its freshness window from it, so the two halves cannot
+     drift apart. Change both or neither. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.adept.ymir.canary</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__YMIR_DIR__/.venv/bin/python</string>
+		<string>-u</string>
+		<string>__YMIR_DIR__/scripts/canary_send.py</string>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>__YMIR_DIR__</string>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StartInterval</key>
+	<integer>7200</integer>
+	<key>StandardOutPath</key>
+	<string>__YMIR_DIR__/data/canary.log</string>
+	<key>StandardErrorPath</key>
+	<string>__YMIR_DIR__/data/canary.log</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>YMIR_CANARY_INTERVAL_S</key>
+		<string>7200</string>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+	<key>ExitTimeOut</key>
+	<integer>90</integer>
+</dict>
+</plist>

@@ -1,0 +1,18 @@
+.venv
+.venv/
+data/
+config.json
+work/
+__pycache__/
+.heartbeat
+*.pyc
+
+# operator.sh parallel-dev worktrees (siblings of the repo)
+../ymir-worktrees/
+
+# launchd plists rendered per-machine by scripts/render-plists.sh from the
+# tracked scripts/*.plist.template — they hold this checkout's absolute path.
+scripts/*.plist
+!scripts/*.plist.template
+.claude/worktrees/
+config.json.bak*

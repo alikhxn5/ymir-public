@@ -1,0 +1,36 @@
+# Version floors pinned to the known-good set on this Python 3.14 install
+# (>= rather than == so security/patch updates still resolve on a bleeding-edge
+# target). Regenerate the floors from `.venv/bin/pip freeze` after a deliberate
+# upgrade.
+
+# core
+httpx>=0.28.1
+fastapi>=0.139.2
+uvicorn>=0.51.0
+python-multipart>=0.0.32
+websockets>=16.1
+# converters / documents (ported handlers)
+PyMuPDF>=1.28.0
+pypdf>=6.14.2
+pdf2docx>=0.5.13
+Pillow>=12.3.0
+pillow-heif>=1.4.0
+python-docx>=1.2.0
+openpyxl>=3.1.5
+# code measurement
+lizard>=1.23.0
+# audio (studio / beatedit)
+librosa>=0.11.0
+soundfile>=0.14.0
+mido>=1.3.3
+pretty_midi>=0.2.11
+# scientific — imported directly by studio / beatedit / groove synthesis
+numpy>=2.4.6
+scipy>=1.18.0
+# market data (_pricecache) — browser-TLS impersonation; Yahoo 429s plain urllib
+curl_cffi>=0.16.0
+
+# Cloudflare Access JWT verification (web transport access_hostname gate)
+PyJWT>=2.8
+cryptography>=42
+mlx-whisper
